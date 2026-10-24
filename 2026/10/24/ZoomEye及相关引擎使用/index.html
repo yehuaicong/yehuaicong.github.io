@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+
+    <meta name="author" content="Ye HuaiCong">
+
+
+
+
+
+<title>ZoomEye及相关引擎使用 | Hexo</title>
+
+
+
+    <link rel="icon" href="/%5Cdaomei-bear.ico">
+
+
+
+
+    <!-- stylesheets list from _config.yml -->
+    
+    <link rel="stylesheet" href="/css/style.css">
+    
+
+
+
+    <!-- scripts list from _config.yml -->
+    
+    <script src="/js/script.js"></script>
+    
+    <script src="/js/tocbot.min.js"></script>
+    
+
+
+
+    
+    
+        
+    
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+    <script>
+        // this function is used to check current theme before page loaded.
+        (() => {
+            const pagebody = document.getElementsByTagName('body')[0]
+
+            function setTheme(status) {
+
+                if (status === 'dark') {
+                    window.sessionStorage.theme = 'dark'
+                    pagebody.classList.add('dark-theme');
+
+                } else if (status === 'light') {
+                    window.sessionStorage.theme = 'light'
+                    pagebody.classList.remove('dark-theme');
+                }
+            };
+
+            setTheme(window.sessionStorage.theme)
+        })();
+    </script>
+
+    <div class="wrapper">
+        <header>
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-header header-logo"><a href="/">YHC&#39;s Blog</a></div>
+            <div class="menu navbar-right">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/category">Categories</a>
+                
+                <a class="menu-item" href="/tag">Tags</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+                
+                <input id="switch_default" type="checkbox" class="switch_default">
+                <label for="switch_default" class="toggleBtn"></label>
+            </div>
+        </div>
+    </nav>
+
+    
+    <nav class="navbar-mobile" id="nav-mobile">
+        <div class="container">
+            <div class="navbar-header">
+                <div>
+                    <a href="/">YHC&#39;s Blog</a><a id="mobile-toggle-theme">·&nbsp;Light</a>
+                </div>
+                <div class="menu-toggle" onclick="mobileBtn()">
+                    <svg class="menu-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M4.5 17.27q-.213 0-.356-.145T4 16.768t.144-.356t.356-.143h15q.213 0 .356.144q.144.144.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.144T4 11.999t.144-.356t.356-.143h15q.213 0 .356.144t.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.143Q4 7.443 4 7.23t.144-.356t.356-.143h15q.213 0 .356.144T20 7.23t-.144.356t-.356.144z"/></svg>
+                    <svg class="close-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><!-- Icon from Material Symbols Light by Google - https://github.com/google/material-design-icons/blob/master/LICENSE --><path fill="currentColor" d="m12 12.708l-5.246 5.246q-.14.14-.344.15t-.364-.15t-.16-.354t.16-.354L11.292 12L6.046 6.754q-.14-.14-.15-.344t.15-.364t.354-.16t.354.16L12 11.292l5.246-5.246q.14-.14.345-.15q.203-.01.363.15t.16.354t-.16.354L12.708 12l5.246 5.246q.14.14.15.345q.01.203-.15.363t-.354.16t-.354-.16z"/></svg>
+                </div>
+            </div>
+            <div class="menu" id="mobile-menu">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/category">Categories</a>
+                
+                <a class="menu-item" href="/tag">Tags</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+            </div>
+        </div>
+    </nav>
+
+</header>
+<script>
+    var mobileBtn = function f() {
+        var toggleMenu = document.getElementsByClassName("menu-toggle")[0];
+        var mobileMenu = document.getElementById("mobile-menu");
+        if (toggleMenu.classList.contains("active")) {
+            toggleMenu.classList.remove("active")
+            mobileMenu.classList.remove("active")
+        } else {
+            toggleMenu.classList.add("active")
+            mobileMenu.classList.add("active")
+        }
+    }
+</script>
+            <div class="main">
+                <div class="container">
+    
+    
+        <div class="post-toc">
+    <div class="tocbot-list">
+    </div>
+    <div class="tocbot-list-menu">
+        <a class="tocbot-toc-expand" onclick="expand_toc()">Expand all</a>
+        <a onclick="go_top()">Back to top</a>
+        <a onclick="go_bottom()">Go to bottom</a>
+    </div>
+</div>
+
+<script>
+    var tocbot_timer;
+    var DEPTH_MAX = 6; // 为 6 时展开所有
+    var tocbot_default_config = {
+        tocSelector: '.tocbot-list',
+        contentSelector: '.post-content',
+        headingSelector: 'h1, h2, h3, h4, h5',
+        orderedList: false,
+        scrollSmooth: true,
+        onClick: extend_click,
+    };
+
+    function extend_click() {
+        clearTimeout(tocbot_timer);
+        tocbot_timer = setTimeout(function() {
+            tocbot.refresh(obj_merge(tocbot_default_config, {
+                hasInnerContainers: true
+            }));
+        }, 420); // 这个值是由 tocbot 源码里定义的 scrollSmoothDuration 得来的
+    }
+
+    document.ready(function() {
+        tocbot.init(obj_merge(tocbot_default_config, {
+            collapseDepth: 1
+        }));
+    });
+
+    function expand_toc() {
+        var b = document.querySelector('.tocbot-toc-expand');
+        var expanded = b.getAttribute('data-expanded');
+        expanded ? b.removeAttribute('data-expanded') : b.setAttribute('data-expanded', true);
+        tocbot.refresh(obj_merge(tocbot_default_config, {
+            collapseDepth: expanded ? 1 : DEPTH_MAX
+        }));
+        b.innerText = expanded ? 'Expand all' : 'Collapse all';
+    }
+
+    function go_top() {
+        window.scrollTo(0, 0);
+    }
+
+    function go_bottom() {
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function obj_merge(target, source) {
+        for (var item in source) {
+            if (source.hasOwnProperty(item)) {
+                target[item] = source[item];
+            }
+        }
+        return target;
+    }
+</script>
+    
+
+    
+    <article class="post-wrap">
+        <header class="post-header">
+            <h1 class="post-title">ZoomEye及相关引擎使用</h1>
+            
+                <div class="post-meta">
+                    
+                        Author: <a itemprop="author" rel="author" href="/">Ye HuaiCong</a>
+                    
+
+                    
+                        <span class="post-time">
+                        Date: <a href="#">十月 24, 2026&nbsp;&nbsp;23:30:00</a>
+                        </span>
+                    
+                    
+                        <span class="post-category">
+                    Category:
+                            
+                                <a href="/categories/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/">网络安全</a>
+                            
+                        </span>
+                    
+                </div>
+            
+        </header>
+
+        <div class="post-content">
+            <blockquote>
+<p>除了 <strong>ZoomEye</strong>（钟馗之眼）外，还有 <strong>FOFA</strong>、<strong>Quake</strong>、<strong>微步情报中心</strong>、<strong>VT</strong>（VirusTotal）等资产测绘与威胁情报平台可用于子域名搜集。</p>
+</blockquote>
+<p>使用 ZoomEye、FOFA、Quake 对子域名进行相关搜索。</p>
+<hr>
+<h2 id="一、常见搜索引擎对比"><a href="#一、常见搜索引擎对比" class="headerlink" title="一、常见搜索引擎对比"></a>一、常见搜索引擎对比</h2><table>
+<thead>
+<tr>
+<th align="left">平台</th>
+<th align="left">所属厂商</th>
+<th align="left">主要输出</th>
+<th align="left">典型查询语法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">ZoomEye（钟馗之眼）</td>
+<td align="left">知道创宇</td>
+<td align="left">子域名、协议、端口、时间线</td>
+<td align="left"><code>domain=&quot;example.com&quot;</code></td>
+</tr>
+<tr>
+<td align="left">FOFA</td>
+<td align="left">知道创宇</td>
+<td align="left">指纹、子域名、对应 IP、协议</td>
+<td align="left"><code>domain=&quot;example.com&quot;</code></td>
+</tr>
+<tr>
+<td align="left">Quake（奇安信）</td>
+<td align="left">奇安信</td>
+<td align="left">子域名、对应 IP、端口、组件</td>
+<td align="left"><code>domain:&quot;example.com&quot;</code></td>
+</tr>
+<tr>
+<td align="left">微步情报中心</td>
+<td align="left">微步</td>
+<td align="left">有效子域名、解析 IP、安全文章、样本、历史解析</td>
+<td align="left">站点 &#x2F; 域名检索</td>
+</tr>
+<tr>
+<td align="left">VT（VirusTotal）</td>
+<td align="left">Google</td>
+<td align="left">被动 DNS、关联样本、情报关系</td>
+<td align="left">域名 &#x2F; IP 检索</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>说明：不同平台的收录口径与更新时间不同，单一平台查不到并不代表资产不存在，需要多平台交叉验证。</p>
+</blockquote>
+<hr>
+<h2 id="二、以糖豆为例使用相关引擎（主域名：tangdou-com）"><a href="#二、以糖豆为例使用相关引擎（主域名：tangdou-com）" class="headerlink" title="二、以糖豆为例使用相关引擎（主域名：tangdou.com）"></a>二、以糖豆为例使用相关引擎（主域名：<code>tangdou.com</code>）</h2><h3 id="2-1-钟馗之眼（ZoomEye）"><a href="#2-1-钟馗之眼（ZoomEye）" class="headerlink" title="2.1 钟馗之眼（ZoomEye）"></a>2.1 钟馗之眼（ZoomEye）</h3><p>在主页输入 <code>tangdou.com</code>：</p>
+<p><img src="/12345_images/image1.png" alt="ZoomEye 搜索 tangdou.com"></p>
+<p>可以得到一些子域名、协议等。</p>
+<h3 id="2-2-FOFA"><a href="#2-2-FOFA" class="headerlink" title="2.2 FOFA"></a>2.2 FOFA</h3><p><img src="/12345_images/image2.png" alt="FOFA 搜索 tangdou.com"></p>
+<p>可以得到相关指纹、子域名和对应的 IP，以及协议。</p>
+<h3 id="2-3-奇安信（威胁情报中心-Quake）"><a href="#2-3-奇安信（威胁情报中心-Quake）" class="headerlink" title="2.3 奇安信（威胁情报中心 &#x2F; Quake）"></a>2.3 奇安信（威胁情报中心 &#x2F; Quake）</h3><p><img src="/12345_images/image3.png" alt="奇安信威胁情报中心检索 tangdou.com"></p>
+<p>可以得到子域名及对应的 IP，以及端口等信息。</p>
+<h3 id="2-4-糖豆检索结果小结"><a href="#2-4-糖豆检索结果小结" class="headerlink" title="2.4 糖豆检索结果小结"></a>2.4 糖豆检索结果小结</h3><table>
+<thead>
+<tr>
+<th align="left">平台</th>
+<th align="left">结果概览</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">ZoomEye</td>
+<td align="left">约 160 条结果，可获取子域名与协议</td>
+</tr>
+<tr>
+<td align="left">FOFA</td>
+<td align="left">1,677 条匹配结果（283 条独立 IP）</td>
+</tr>
+<tr>
+<td align="left">奇安信</td>
+<td align="left">资产总数 361，独立 IP 数 144</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="三、对子域名及相关信息进行搜集"><a href="#三、对子域名及相关信息进行搜集" class="headerlink" title="三、对子域名及相关信息进行搜集"></a>三、对子域名及相关信息进行搜集</h2><p>本次收集以一个 APT 关联域名资产为例（<code>cdn-list.net</code>）。</p>
+<p>该域名在奇安信威胁情报中心研判为 APT，并且曾经出现在多个安全报告的 IOC 当中。</p>
+<p><img src="/12345_images/image4.png" alt="奇安信威胁情报中心 cdn-list.net 资产研判"></p>
+<p><strong>威胁情报标签：</strong></p>
+<table>
+<thead>
+<tr>
+<th align="left">维度</th>
+<th align="left">标签</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">杀伤链</td>
+<td align="left">杀伤链 - 命令与控制</td>
+</tr>
+<tr>
+<td align="left">恶意类型</td>
+<td align="left">远控木马、APT</td>
+</tr>
+<tr>
+<td align="left">攻击组织</td>
+<td align="left">Silence、Sidewinder</td>
+</tr>
+<tr>
+<td align="left">恶意家族</td>
+<td align="left">Generic Trojan</td>
+</tr>
+<tr>
+<td align="left">注册 &#x2F; 到期日期</td>
+<td align="left">2021-02-19 &#x2F; 2027-02-19</td>
+</tr>
+</tbody></table>
+<h3 id="3-1-在-ZoomEye-上搜索该域名"><a href="#3-1-在-ZoomEye-上搜索该域名" class="headerlink" title="3.1 在 ZoomEye 上搜索该域名"></a>3.1 在 ZoomEye 上搜索该域名</h3><p><img src="/12345_images/image5.png" alt="ZoomEye 搜索 cdn-list.net"></p>
+<p>发现钟馗之眼并未收录该域名，那再使用 Quake 进行尝试。</p>
+<h3 id="3-2-使用-Quake-进行尝试"><a href="#3-2-使用-Quake-进行尝试" class="headerlink" title="3.2 使用 Quake 进行尝试"></a>3.2 使用 Quake 进行尝试</h3><p><img src="/12345_images/image6.png" alt="Quake 搜索 cdn-list.net"></p>
+<p>仍然没有相关信息，最后再使用 FOFA 进行查找。</p>
+<h3 id="3-3-使用-FOFA-进行查找"><a href="#3-3-使用-FOFA-进行查找" class="headerlink" title="3.3 使用 FOFA 进行查找"></a>3.3 使用 FOFA 进行查找</h3><p><img src="/12345_images/image7.png" alt="FOFA 搜索 cdn-list.net"></p>
+<p>该域名已经被 FOFA 收录，并且有相关的指纹和子域名（如：<code>ww12.cdn-list.net</code>、<code>tzweoww12.cdn-list.net</code>）以及它们的 IP 等；同时也可以大概率推断该域名及子域名对应的攻击组织在德国。</p>
+<p><strong>FOFA 命中的资产：</strong></p>
+<table>
+<thead>
+<tr>
+<th align="left">子域名</th>
+<th align="left">IP</th>
+<th align="left">地理位置</th>
+<th align="left">备注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>ww12.cdn-list.net</code></td>
+<td align="left">185.53.179.128</td>
+<td align="left">德国 &#x2F; 慕尼黑</td>
+<td align="left">站点指纹 <code>Zg4…</code></td>
+</tr>
+<tr>
+<td align="left"><code>5ebe87a4-a478-468f-848b-701c07733583.cdn-list.net</code></td>
+<td align="left">185.53.179.128</td>
+<td align="left">德国 &#x2F; 慕尼黑</td>
+<td align="left">Banner：<code>HTTP/1.1 400 Bad request</code></td>
+</tr>
+<tr>
+<td align="left"><code>tzweoww12.cdn-list.net</code></td>
+<td align="left">185.53.179.128</td>
+<td align="left">德国 &#x2F; 慕尼黑</td>
+<td align="left">Banner：<code>HTTP/1.1 400 Bad request</code></td>
+</tr>
+</tbody></table>
+<h3 id="3-4-通过微步情报中心补充信息"><a href="#3-4-通过微步情报中心补充信息" class="headerlink" title="3.4 通过微步情报中心补充信息"></a>3.4 通过微步情报中心补充信息</h3><p>可以再通过微步查找更多信息：</p>
+<p><img src="/12345_images/image8.png" alt="微步情报中心 cdn-list.net 子域名"></p>
+<p>查找到有效子域名 200 余条，以及各个子域名对应的 IP。</p>
+<p>同时还有相关的安全文章，以及相关的样本和当前 &#x2F; 历史域名解析等：</p>
+<p><img src="/12345_images/image9.png" alt="微步情报中心 cdn-list.net 相关安全文章"></p>
+<p>后续还可以通过这些安全文章找到更多子域名。</p>
+<p><strong>微步情报中心检索概览：</strong></p>
+<table>
+<thead>
+<tr>
+<th align="left">项目</th>
+<th align="left">数量</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">子域名</td>
+<td align="left">239</td>
+</tr>
+<tr>
+<td align="left">域名解析</td>
+<td align="left">19</td>
+</tr>
+<tr>
+<td align="left">网站结果</td>
+<td align="left">12</td>
+</tr>
+<tr>
+<td align="left">WHOIS</td>
+<td align="left">28</td>
+</tr>
+<tr>
+<td align="left">相关样本</td>
+<td align="left">8</td>
+</tr>
+<tr>
+<td align="left">数字证书 &#x2F; 相关 URL &#x2F; 网站分析</td>
+<td align="left">0 &#x2F; 0 &#x2F; 0</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="四、总结"><a href="#四、总结" class="headerlink" title="四、总结"></a>四、总结</h2><ol>
+<li><strong>多平台交叉验证</strong>：单一平台存在收录盲区（如 ZoomEye、Quake 均未收录 <code>cdn-list.net</code>），应至少组合 FOFA + 微步 + 奇安信使用。</li>
+<li><strong>信息维度互补</strong>：<ul>
+<li>FOFA &#x2F; Quake &#x2F; 奇安信 —— 提供<strong>主动测绘</strong>视角的子域名、指纹、IP、端口；</li>
+<li>微步情报中心 —— 提供<strong>被动情报</strong>视角的解析 IP、样本、安全文章与历史解析。</li>
+</ul>
+</li>
+<li><strong>由报告反哺资产</strong>：安全报告中的 IOC（尤其是样本 C2 域名与 URL）可继续反查，扩展出更多子域名。</li>
+<li><strong>归因辅助</strong>：资产的服务器地理分布（此处为德国 &#x2F; 慕尼黑，同一 IP <code>185.53.179.128</code>）可作为攻击组织所在地的辅助判断依据。</li>
+</ol>
+
+        </div>
+
+        
+            <section class="post-copyright">
+                
+                    <p class="copyright-item">
+                        <span>Author:</span>
+                        <span>Ye HuaiCong</span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>Permalink:</span>
+                        <span><a href="https://yehuaicong.github.io/2026/10/24/ZoomEye%E5%8F%8A%E7%9B%B8%E5%85%B3%E5%BC%95%E6%93%8E%E4%BD%BF%E7%94%A8/">https://yehuaicong.github.io/2026/10/24/ZoomEye%E5%8F%8A%E7%9B%B8%E5%85%B3%E5%BC%95%E6%93%8E%E4%BD%BF%E7%94%A8/</a></span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>License:</span>
+                        <span>Copyright (c) 2019 <a target="_blank" rel="noopener" href="http://creativecommons.org/licenses/by-nc/4.0/">CC-BY-NC-4.0</a> LICENSE</span>
+                    </p>
+                
+                
+                     <p class="copyright-item">
+                         <span>Slogan:</span>
+                         <span>Do you believe in <strong>DESTINY</strong>?</span>
+                     </p>
+                
+
+            </section>
+        
+        <section class="post-tags">
+            <div>
+                <span>Tag(s):</span>
+                <span class="tag">
+                    
+                    
+                        <a href="/tags/ZoomEye-FOFA-Quake-%E8%B5%84%E4%BA%A7%E6%B5%8B%E7%BB%98-%E5%A8%81%E8%83%81%E6%83%85%E6%8A%A5-%E5%AD%90%E5%9F%9F%E5%90%8D%E6%94%B6%E9%9B%86/"># ZoomEye, FOFA, Quake, 资产测绘, 威胁情报, 子域名收集</a>
+                    
+                        
+                </span>
+            </div>
+            <div>
+                <a href="javascript:window.history.back();">back</a>
+                <span>· </span>
+                <a href="/">home</a>
+            </div>
+        </section>
+        <section class="post-nav">
+            
+            
+            <a class="next" rel="next" href="/2026/10/21/QQ%E6%B5%81%E9%87%8F%E6%8A%93%E5%8F%96/">QQ 流量抓取</a>
+            
+        </section>
+
+
+    </article>
+</div>
+
+            </div>
+            <footer id="footer" class="footer">
+    <div class="copyright">
+        <span>© Ye HuaiCong | Powered by <a href="https://hexo.io" target="_blank">Hexo</a> & <a href="https://github.com/Siricee/hexo-theme-Chic" target="_blank">Chic</a></span>
+    </div>
+</footer>
+
+    </div>
+</body>
+
+</html>
