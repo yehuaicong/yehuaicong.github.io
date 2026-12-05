@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+
+    <meta name="author" content="Ye HuaiCong">
+
+
+
+
+
+<title>LoadPE 与手写最小 PE | Hexo</title>
+
+
+
+    <link rel="icon" href="/%5Cdaomei-bear.ico">
+
+
+
+
+    <!-- stylesheets list from _config.yml -->
+    
+    <link rel="stylesheet" href="/css/style.css">
+    
+
+
+
+    <!-- scripts list from _config.yml -->
+    
+    <script src="/js/script.js"></script>
+    
+    <script src="/js/tocbot.min.js"></script>
+    
+
+
+
+    
+    
+        
+    
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+    <script>
+        // this function is used to check current theme before page loaded.
+        (() => {
+            const pagebody = document.getElementsByTagName('body')[0]
+
+            function setTheme(status) {
+
+                if (status === 'dark') {
+                    window.sessionStorage.theme = 'dark'
+                    pagebody.classList.add('dark-theme');
+
+                } else if (status === 'light') {
+                    window.sessionStorage.theme = 'light'
+                    pagebody.classList.remove('dark-theme');
+                }
+            };
+
+            setTheme(window.sessionStorage.theme)
+        })();
+    </script>
+
+    <div class="wrapper">
+        <header>
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-header header-logo"><a href="/">YHC&#39;s Blog</a></div>
+            <div class="menu navbar-right">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/category">Categories</a>
+                
+                <a class="menu-item" href="/tag">Tags</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+                
+                <input id="switch_default" type="checkbox" class="switch_default">
+                <label for="switch_default" class="toggleBtn"></label>
+            </div>
+        </div>
+    </nav>
+
+    
+    <nav class="navbar-mobile" id="nav-mobile">
+        <div class="container">
+            <div class="navbar-header">
+                <div>
+                    <a href="/">YHC&#39;s Blog</a><a id="mobile-toggle-theme">·&nbsp;Light</a>
+                </div>
+                <div class="menu-toggle" onclick="mobileBtn()">
+                    <svg class="menu-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M4.5 17.27q-.213 0-.356-.145T4 16.768t.144-.356t.356-.143h15q.213 0 .356.144q.144.144.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.144T4 11.999t.144-.356t.356-.143h15q.213 0 .356.144t.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.143Q4 7.443 4 7.23t.144-.356t.356-.143h15q.213 0 .356.144T20 7.23t-.144.356t-.356.144z"/></svg>
+                    <svg class="close-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><!-- Icon from Material Symbols Light by Google - https://github.com/google/material-design-icons/blob/master/LICENSE --><path fill="currentColor" d="m12 12.708l-5.246 5.246q-.14.14-.344.15t-.364-.15t-.16-.354t.16-.354L11.292 12L6.046 6.754q-.14-.14-.15-.344t.15-.364t.354-.16t.354.16L12 11.292l5.246-5.246q.14-.14.345-.15q.203-.01.363.15t.16.354t-.16.354L12.708 12l5.246 5.246q.14.14.15.345q.01.203-.15.363t-.354.16t-.354-.16z"/></svg>
+                </div>
+            </div>
+            <div class="menu" id="mobile-menu">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/category">Categories</a>
+                
+                <a class="menu-item" href="/tag">Tags</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+            </div>
+        </div>
+    </nav>
+
+</header>
+<script>
+    var mobileBtn = function f() {
+        var toggleMenu = document.getElementsByClassName("menu-toggle")[0];
+        var mobileMenu = document.getElementById("mobile-menu");
+        if (toggleMenu.classList.contains("active")) {
+            toggleMenu.classList.remove("active")
+            mobileMenu.classList.remove("active")
+        } else {
+            toggleMenu.classList.add("active")
+            mobileMenu.classList.add("active")
+        }
+    }
+</script>
+            <div class="main">
+                <div class="container">
+    
+    
+        <div class="post-toc">
+    <div class="tocbot-list">
+    </div>
+    <div class="tocbot-list-menu">
+        <a class="tocbot-toc-expand" onclick="expand_toc()">Expand all</a>
+        <a onclick="go_top()">Back to top</a>
+        <a onclick="go_bottom()">Go to bottom</a>
+    </div>
+</div>
+
+<script>
+    var tocbot_timer;
+    var DEPTH_MAX = 6; // 为 6 时展开所有
+    var tocbot_default_config = {
+        tocSelector: '.tocbot-list',
+        contentSelector: '.post-content',
+        headingSelector: 'h1, h2, h3, h4, h5',
+        orderedList: false,
+        scrollSmooth: true,
+        onClick: extend_click,
+    };
+
+    function extend_click() {
+        clearTimeout(tocbot_timer);
+        tocbot_timer = setTimeout(function() {
+            tocbot.refresh(obj_merge(tocbot_default_config, {
+                hasInnerContainers: true
+            }));
+        }, 420); // 这个值是由 tocbot 源码里定义的 scrollSmoothDuration 得来的
+    }
+
+    document.ready(function() {
+        tocbot.init(obj_merge(tocbot_default_config, {
+            collapseDepth: 1
+        }));
+    });
+
+    function expand_toc() {
+        var b = document.querySelector('.tocbot-toc-expand');
+        var expanded = b.getAttribute('data-expanded');
+        expanded ? b.removeAttribute('data-expanded') : b.setAttribute('data-expanded', true);
+        tocbot.refresh(obj_merge(tocbot_default_config, {
+            collapseDepth: expanded ? 1 : DEPTH_MAX
+        }));
+        b.innerText = expanded ? 'Expand all' : 'Collapse all';
+    }
+
+    function go_top() {
+        window.scrollTo(0, 0);
+    }
+
+    function go_bottom() {
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function obj_merge(target, source) {
+        for (var item in source) {
+            if (source.hasOwnProperty(item)) {
+                target[item] = source[item];
+            }
+        }
+        return target;
+    }
+</script>
+    
+
+    
+    <article class="post-wrap">
+        <header class="post-header">
+            <h1 class="post-title">LoadPE 与手写最小 PE</h1>
+            
+                <div class="post-meta">
+                    
+                        Author: <a itemprop="author" rel="author" href="/">Ye HuaiCong</a>
+                    
+
+                    
+                        <span class="post-time">
+                        Date: <a href="#">十一月 6, 2026&nbsp;&nbsp;22:12:40</a>
+                        </span>
+                    
+                    
+                        <span class="post-category">
+                    Category:
+                            
+                                <a href="/categories/%E9%80%86%E5%90%91%E5%B7%A5%E7%A8%8B/">逆向工程</a>
+                            
+                        </span>
+                    
+                </div>
+            
+        </header>
+
+        <div class="post-content">
+            <blockquote>
+<p><strong>笔记来源</strong>：逆向课程 PE 专题笔记（day05、day06、day07）</p>
+<p><strong>主线</strong>：系统加载 exe 的流程 → LoadPE 实现思路与汇编实现 → 手写最小 PE → 补课补充</p>
+</blockquote>
+<h2 id="一、LoadPE：把-exe-加载进自己的进程"><a href="#一、LoadPE：把-exe-加载进自己的进程" class="headerlink" title="一、LoadPE：把 exe 加载进自己的进程"></a>一、LoadPE：把 exe 加载进自己的进程</h2><p>LoadPE  -  pe 加载器    壳的前身</p>
+<p>如果想访问一个程序运行起来的内存,一种方法就是跨进程读写内存,但是跨进程读写内存需要来回调用api,不如直接访问地址来得方便,那么如果我们需要直接访问地址,该怎么做呢?.需要把dll注进程,注进去的代码跟他在同一块进程里面,这样我们就可以直接访问这个进程的地址,但是不想注入,也不想跨进程读写地址,就直接读进程地址,有什么方法呢?如果把导入表里面加一个dll,这样很容易检查出来,模块里一遍历,就可容易看到了, 其实我们可以反其道行之,换种思路,不是往他进程里面塞东西,而是把他加载到我们进程里面.,这个时候再去访问进程内存其实就是访问我们自己的内存.</p>
+<h3 id="1-系统加载exe的流程"><a href="#1-系统加载exe的流程" class="headerlink" title="1.系统加载exe的流程"></a>1.系统加载exe的流程</h3><ul>
+<li>准备一个新的内存；</li>
+<li>按照顺序把节表内容映射进内存；</li>
+<li>填写导入表。</li>
+</ul>
+<h3 id="2-LoadPE的目的"><a href="#2-LoadPE的目的" class="headerlink" title="2.LoadPE的目的"></a>2.LoadPE的目的</h3><ul>
+<li>可以在自己进程更改目标PE的内存。</li>
+</ul>
+<h3 id="3-LoadPE的重点"><a href="#3-LoadPE的重点" class="headerlink" title="3.LoadPE的重点"></a>3.LoadPE的重点</h3><ul>
+<li>1.在自己代码前留出足够空间–目标进程的SizeofImage；</li>
+<li>2.更改自己程序的ImageBase加载到目标ImageBase处：&#x2F;base:0x。</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image1.png" alt="LoadPE：把 exe 加载进自己的进程 - 3.LoadPE的重点" title="3.LoadPE的重点" class="">
+                <p class="image-box-title">3.LoadPE的重点</p>
+            </div>
+
+<p>这样,目标进程的PE头就占据了我们自己进程的 PE头,他的数据节就覆盖了我们自己的数据节,即目标进程的数据就会覆盖我们自己进程的数据,因此我们需要  把我们的代码往后移,给 目标进程 留出足够的空间</p>
+<h3 id="4-LoadPE的实现思路"><a href="#4-LoadPE的实现思路" class="headerlink" title="4.LoadPE的实现思路"></a>4.LoadPE的实现思路</h3><ul>
+<li>设置我们进程的  ImageBase  和 目标进程  ImageBase   保持一致</li>
+<li>我们需要把我们的代码往后移,腾出来的内存可以放目标程序</li>
+<li>读目标进程的数据,按照节表拷贝数据帮他处理导入表</li>
+<li>执行目标进程代码。</li>
+</ul>
+<h3 id="5-LoadPE的汇编实现"><a href="#5-LoadPE的汇编实现" class="headerlink" title="5.LoadPE的汇编实现"></a>5.LoadPE的汇编实现</h3><ol>
+<li>用winhex查看目标进程的   ImageBase    和   SizeofImage</li>
+<li>新建工程,并且在工程选项设置  自己工程 的  ImageBase    与目标进程的一致</li>
+<li>后移自己的代码,可以在开头定义   SizeofImage  大小的全局变量    或者通过指令    org  偏移调整指令</li>
+</ol>
+<p>注意,很多 C 库函数 并不会 保存  ecx , edx 环境,自己使用前记得先保存</p>
+<p>进程的模块基址和 数据大小可以通过 winhex看</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image2.png" alt="LoadPE：把 exe 加载进自己的进程 - 5.LoadPE的汇编实现" title="5.LoadPE的汇编实现" class="">
+                <p class="image-box-title">5.LoadPE的汇编实现</p>
+            </div>
+
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br><span class="line">144</span><br><span class="line">145</span><br><span class="line">146</span><br><span class="line">147</span><br><span class="line">148</span><br><span class="line">149</span><br><span class="line">150</span><br><span class="line">151</span><br><span class="line">152</span><br><span class="line">153</span><br><span class="line">154</span><br><span class="line">155</span><br><span class="line">156</span><br><span class="line">157</span><br><span class="line">158</span><br><span class="line">159</span><br><span class="line">160</span><br><span class="line">161</span><br><span class="line">162</span><br><span class="line">163</span><br><span class="line">164</span><br><span class="line">165</span><br><span class="line">166</span><br><span class="line">167</span><br><span class="line">168</span><br><span class="line">169</span><br><span class="line">170</span><br><span class="line">171</span><br><span class="line">172</span><br><span class="line">173</span><br><span class="line">174</span><br><span class="line">175</span><br><span class="line">176</span><br><span class="line">177</span><br><span class="line">178</span><br><span class="line">179</span><br><span class="line">180</span><br><span class="line">181</span><br><span class="line">182</span><br><span class="line">183</span><br><span class="line">184</span><br><span class="line">185</span><br><span class="line">186</span><br><span class="line">187</span><br><span class="line">188</span><br><span class="line">189</span><br><span class="line">190</span><br><span class="line">191</span><br><span class="line">192</span><br><span class="line">193</span><br><span class="line">194</span><br><span class="line">195</span><br><span class="line">196</span><br><span class="line">197</span><br><span class="line">198</span><br><span class="line">199</span><br><span class="line">200</span><br><span class="line">201</span><br><span class="line">202</span><br><span class="line">203</span><br><span class="line">204</span><br><span class="line">205</span><br><span class="line">206</span><br><span class="line">207</span><br><span class="line">208</span><br><span class="line">209</span><br><span class="line">210</span><br><span class="line">211</span><br><span class="line">212</span><br><span class="line">213</span><br><span class="line">214</span><br><span class="line">215</span><br><span class="line">216</span><br><span class="line">217</span><br><span class="line">218</span><br><span class="line">219</span><br><span class="line">220</span><br><span class="line">221</span><br><span class="line">222</span><br><span class="line">223</span><br><span class="line">224</span><br><span class="line">225</span><br><span class="line">226</span><br><span class="line">227</span><br><span class="line">228</span><br><span class="line">229</span><br><span class="line">230</span><br><span class="line">231</span><br><span class="line">232</span><br><span class="line">233</span><br><span class="line">234</span><br><span class="line">235</span><br><span class="line">236</span><br><span class="line">237</span><br></pre></td><td class="code"><pre><span class="line">.586</span><br><span class="line">.model flat,stdcall</span><br><span class="line">option casemap:none</span><br><span class="line"></span><br><span class="line">   include windows.inc</span><br><span class="line">   include user32.inc</span><br><span class="line">   include kernel32.inc</span><br><span class="line">   include msvcrt.inc</span><br><span class="line"></span><br><span class="line">   includelib user32.lib</span><br><span class="line">   includelib kernel32.lib</span><br><span class="line">   includelib msvcrt.lib</span><br><span class="line"></span><br><span class="line">IMAGE_SIZE equ 20000h     ;往后移的大小,即目标进程的SizeofImage</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">.data</span><br><span class="line">    g_szFile db &quot;winmine.exe&quot;, 0    ;要读取的进程</span><br><span class="line"></span><br><span class="line">.code</span><br><span class="line">    org IMAGE_SIZE</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">LoadPe proc</span><br><span class="line">    LOCAL @dwImageBase:DWORD       ;自己进程的模块基址</span><br><span class="line">    LOCAL @hFile:HANDLE            ;文件句柄</span><br><span class="line">    LOCAL @hFileMap:HANDLE         ;映射句柄</span><br><span class="line">    LOCAL @pPEBuf:LPVOID           ;映射文件的缓冲地址</span><br><span class="line">    LOCAL @pDosHdr:ptr IMAGE_DOS_HEADER      ;目标进程的dos头</span><br><span class="line">    LOCAL @pNTHdr:ptr IMAGE_NT_HEADERS       ;目标进程的NT头</span><br><span class="line">    LOCAL @pSecHdr:ptr IMAGE_SECTION_HEADER  ;目标进程的节表</span><br><span class="line">    LOCAL @dwNumOfSecs:DWORD                 ;目标进程的节表数量</span><br><span class="line">    LOCAL @pImpHdr:ptr IMAGE_IMPORT_DESCRIPTOR   ;目标进程的导入表</span><br><span class="line">    LOCAL @dwSizeOfHeaders:DWORD                 ;目标进程的选项头大小</span><br><span class="line">    LOCAL @dwOldProc:DWORD                       ;旧的内存属性</span><br><span class="line">    LOCAL @hdrZeroImp:IMAGE_IMPORT_DESCRIPTOR    ;导入表结束标志,所有项全0</span><br><span class="line">    LOCAL @hDll:HMODULE                          ;加载dll的句柄</span><br><span class="line">    LOCAL @dwOep:DWORD                           ;进程的入口地址</span><br><span class="line"></span><br><span class="line">    ;判断导入表结束的标志清0</span><br><span class="line">    invoke RtlZeroMemory, addr @hdrZeroImp, size IMAGE_IMPORT_DESCRIPTOR</span><br><span class="line"></span><br><span class="line">    ;自己的模块基址</span><br><span class="line">    invoke GetModuleHandle, NULL</span><br><span class="line">    mov @dwImageBase, eax</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;解析PE文件，获取表</span><br><span class="line"></span><br><span class="line">    ;打开文件</span><br><span class="line">    invoke CreateFile, offset g_szFile, GENERIC_READ, FILE_SHARE_READ,NULL, OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL, NULL</span><br><span class="line">    ;check ....</span><br><span class="line">    mov @hFile, eax   ;保存文件句柄</span><br><span class="line"></span><br><span class="line">    invoke CreateFileMapping, @hFile, NULL, PAGE_READONLY, 0, 0, NULL   ;创建文件映射</span><br><span class="line">    ;check</span><br><span class="line">    mov @hFileMap, eax    ;创建文件映射句柄</span><br><span class="line"></span><br><span class="line">    invoke MapViewOfFile, @hFileMap, FILE_MAP_READ, 0, 0, 0      ;将整个文件映射进内存</span><br><span class="line">    ;check</span><br><span class="line">    mov @pPEBuf, eax      ;保存映射文件内存的地址</span><br><span class="line"></span><br><span class="line">    ;解析目标进程</span><br><span class="line"></span><br><span class="line">    ;目标进程的 dos 头</span><br><span class="line">    mov eax, @pPEBuf</span><br><span class="line">    mov @pDosHdr, eax</span><br><span class="line"></span><br><span class="line">    ;目标进程的 nt头</span><br><span class="line">    mov esi, @pDosHdr</span><br><span class="line">    assume esi:ptr IMAGE_DOS_HEADER</span><br><span class="line">    mov eax, @pPEBuf</span><br><span class="line">    add eax, [esi].e_lfanew   ;获取nt头的偏移地址</span><br><span class="line">    mov @pNTHdr, eax</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    mov esi, @pNTHdr</span><br><span class="line">    assume esi:ptr IMAGE_NT_HEADERS</span><br><span class="line"></span><br><span class="line">    ;选项头信息</span><br><span class="line">    mov eax, [esi].OptionalHeader.SizeOfHeaders    ;获取选项头大小</span><br><span class="line">    mov @dwSizeOfHeaders, eax</span><br><span class="line"></span><br><span class="line">    ;进程的入口地址  =  进程的内存偏移地址 + 模块基址</span><br><span class="line">    mov eax, [esi].OptionalHeader.AddressOfEntryPoint</span><br><span class="line">    add eax, @dwImageBase</span><br><span class="line">    mov @dwOep, eax</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;节表  地址: 选项头地址+大小</span><br><span class="line">    movzx eax, [esi].FileHeader.NumberOfSections</span><br><span class="line">    mov @dwNumOfSecs,eax</span><br><span class="line"></span><br><span class="line">    lea ebx, [esi].OptionalHeader</span><br><span class="line"></span><br><span class="line">    ;获取选项头大小：用于定位节表位置=选项头地址+选项头大小</span><br><span class="line">    movzx eax, [esi].FileHeader.SizeOfOptionalHeader   ;把 word 转为 dword</span><br><span class="line">    add eax, ebx</span><br><span class="line">    mov @pSecHdr, eax   ;保存节表地址</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;修改内存属性</span><br><span class="line">    invoke VirtualProtect, @dwImageBase, IMAGE_SIZE, PAGE_EXECUTE_READWRITE, addr @dwOldProc</span><br><span class="line"></span><br><span class="line">    ;拷贝PE头  从映射内存拷贝到 自己进程的最开始处</span><br><span class="line">    invoke crt_memcpy, @dwImageBase, @pPEBuf, @dwSizeOfHeaders</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;按照节表，拷贝节区数据</span><br><span class="line">    mov esi, @pSecHdr</span><br><span class="line">    assume esi:ptr IMAGE_SECTION_HEADER</span><br><span class="line">    xor ecx, ecx</span><br><span class="line">    .while ecx &lt; @dwNumOfSecs   ;遍历节表</span><br><span class="line">        ;目标</span><br><span class="line">        mov edi, @dwImageBase</span><br><span class="line">        add edi, [esi].VirtualAddress  ;获取节的内存地址 + 模块地址 就是内存中的绝对地址</span><br><span class="line"></span><br><span class="line">        ;源</span><br><span class="line">        mov ebx, @pPEBuf</span><br><span class="line">        add ebx, [esi].PointerToRawData  ;获取指定进程的节数据的偏移地址  映射的首地址 + 文件偏移地址</span><br><span class="line"></span><br><span class="line">        ;大小[esi].SizeOfRawData</span><br><span class="line"></span><br><span class="line">        ;拷贝  注意,很多 C 库函数 并不会 保存 ecx ,edx 环境,自己使用前记得先保存</span><br><span class="line">        push ecx</span><br><span class="line">        push edx</span><br><span class="line">        invoke crt_memcpy, edi, ebx, [esi].SizeOfRawData   ;将目标进程的节数据拷贝进自己的进程</span><br><span class="line">        pop edx</span><br><span class="line">        pop ecx</span><br><span class="line"></span><br><span class="line">        inc ecx      ;计数++</span><br><span class="line">        add esi, size IMAGE_SECTION_HEADER  ;指针移动</span><br><span class="line">    .endw</span><br><span class="line"></span><br><span class="line">    ;获取导入表  如果在前面获取导入表信息,那么就需要对内存地址和文件地址做转化比较麻烦</span><br><span class="line">                ;但是把数据拷贝到我们进程之后只需要访问内存进程就可以了</span><br><span class="line">    mov esi, @pNTHdr</span><br><span class="line">    assume esi:ptr IMAGE_NT_HEADERS</span><br><span class="line"></span><br><span class="line">    ;获取导入表地址 ,数组的第二个元素的第一个成员</span><br><span class="line">    mov eax, [esi].OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT*8].VirtualAddress</span><br><span class="line">    add eax, @dwImageBase   ;获取导入表在进程的绝对地址  内存偏移 + 模块基址</span><br><span class="line">    mov @pImpHdr, eax       ;保存导入表的地址</span><br><span class="line"></span><br><span class="line">    ;处理导入表</span><br><span class="line">    mov esi, @pImpHdr</span><br><span class="line">    assume esi:ptr IMAGE_IMPORT_DESCRIPTOR</span><br><span class="line"></span><br><span class="line">    .while TRUE     ;遍历导入表</span><br><span class="line"></span><br><span class="line">        ;判断结束，全0项结束</span><br><span class="line">        invoke crt_memcmp, esi, addr @hdrZeroImp</span><br><span class="line">        .if eax == 0</span><br><span class="line">            .break</span><br><span class="line">        .endif</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">        ;判断字段,为空则结束</span><br><span class="line">        .if [esi].Name1 == NULL || [esi].FirstThunk == NULL</span><br><span class="line">            .break</span><br><span class="line">        .endif</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">       ;加载dll</span><br><span class="line">        mov eax, [esi].Name1</span><br><span class="line">        add eax, @dwImageBase</span><br><span class="line">        push ecx</span><br><span class="line">        push edx</span><br><span class="line">        invoke LoadLibrary, eax   ;根据dll名加载 dll</span><br><span class="line">        pop edx</span><br><span class="line">        pop ecx</span><br><span class="line">        ;check              如果此时为空加说明无法找到dll</span><br><span class="line">        mov @hDll, eax      ;保存dll的模句柄</span><br><span class="line"></span><br><span class="line">        ;获取导入地址表,IAT</span><br><span class="line">        mov ebx, [esi].FirstThunk</span><br><span class="line">        add ebx, @dwImageBase</span><br><span class="line"></span><br><span class="line">        ;获取导入名称表,INT</span><br><span class="line">        mov edi, ebx</span><br><span class="line">        .if [esi].OriginalFirstThunk != NULL</span><br><span class="line">            mov edi, [esi].OriginalFirstThunk</span><br><span class="line">            add edi, @dwImageBase</span><br><span class="line">        .endif</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">        ;遍历导入名称表</span><br><span class="line">        .while dword ptr [edi] != 0</span><br><span class="line"></span><br><span class="line">            .if dword ptr [edi] &amp; 80000000h   ;判断最高位是否为1</span><br><span class="line">                ;序号导入,获取序号</span><br><span class="line">                mov edx, dword ptr [edi]</span><br><span class="line">                and edx, 0ffffh               ;获取低 word</span><br><span class="line">            .else</span><br><span class="line">                ;名称导入</span><br><span class="line">                mov edx, dword ptr [edi]</span><br><span class="line">                add edx, @dwImageBase</span><br><span class="line">                add edx, 2                  ;名称前面有2个无用字节</span><br><span class="line">            .endif</span><br><span class="line"></span><br><span class="line">            ;获取dll导入函数进程加载后地址</span><br><span class="line">            push ecx</span><br><span class="line">            push edx</span><br><span class="line">            invoke GetProcAddress, @hDll, edx</span><br><span class="line">            pop edx</span><br><span class="line">            pop ecx</span><br><span class="line">            ;check</span><br><span class="line"></span><br><span class="line">            ;把地址存入 INT 表</span><br><span class="line">            mov dword ptr [ebx], eax</span><br><span class="line"></span><br><span class="line">            add ebx, 4</span><br><span class="line">            add edi, 4</span><br><span class="line">        .endw</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">        add esi, size IMAGE_IMPORT_DESCRIPTOR</span><br><span class="line">    .endw</span><br><span class="line"></span><br><span class="line">     ;清理</span><br><span class="line">    invoke UnmapViewOfFile,@pPEBuf</span><br><span class="line">    invoke CloseHandle,@hFileMap</span><br><span class="line">    invoke CloseHandle,@hFile</span><br><span class="line"></span><br><span class="line">    ; 执行加载的pe的代码</span><br><span class="line">    jmp @dwOep</span><br><span class="line"></span><br><span class="line">    ret</span><br><span class="line"></span><br><span class="line">LoadPe endp</span><br><span class="line"></span><br><span class="line">start:</span><br><span class="line">    invoke LoadPe</span><br><span class="line">	invoke ExitProcess,0</span><br><span class="line"></span><br><span class="line">end start</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<p>需要合并节</p>
+<p>.text,ERW</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image3.png" alt="LoadPE：把 exe 加载进自己的进程 - 5.LoadPE的汇编实现（2）" title="5.LoadPE的汇编实现（2）" class="">
+                <p class="image-box-title">5.LoadPE的汇编实现（2）</p>
+            </div>
+
+<p>C++版：</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br><span class="line">144</span><br><span class="line">145</span><br><span class="line">146</span><br><span class="line">147</span><br><span class="line">148</span><br><span class="line">149</span><br><span class="line">150</span><br><span class="line">151</span><br><span class="line">152</span><br><span class="line">153</span><br><span class="line">154</span><br><span class="line">155</span><br><span class="line">156</span><br><span class="line">157</span><br><span class="line">158</span><br><span class="line">159</span><br><span class="line">160</span><br><span class="line">161</span><br><span class="line">162</span><br><span class="line">163</span><br><span class="line">164</span><br><span class="line">165</span><br><span class="line">166</span><br><span class="line">167</span><br><span class="line">168</span><br><span class="line">169</span><br><span class="line">170</span><br><span class="line">171</span><br><span class="line">172</span><br><span class="line">173</span><br><span class="line">174</span><br><span class="line">175</span><br><span class="line">176</span><br><span class="line">177</span><br><span class="line">178</span><br><span class="line">179</span><br><span class="line">180</span><br><span class="line">181</span><br><span class="line">182</span><br><span class="line">183</span><br><span class="line">184</span><br><span class="line">185</span><br><span class="line">186</span><br><span class="line">187</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;windows.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;concrt.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br><span class="line"></span><br><span class="line"><span class="meta">#<span class="keyword">define</span> IMAGE_SIZE 0x5000</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment">//留空的全局变量</span></span><br><span class="line"><span class="type">char</span> szBuff[IMAGE_SIZE] = &#123; <span class="number">1</span> &#125;;</span><br><span class="line"></span><br><span class="line"><span class="meta">#<span class="keyword">if</span> 1</span></span><br><span class="line"><span class="type">char</span> g_szExeName[] = <span class="string">&quot;PE.exe&quot;</span>;	<span class="comment">//需要加载的PE路径</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line">LPVOID lpMapAddr = <span class="literal">NULL</span>;</span><br><span class="line"></span><br><span class="line"><span class="function">HANDLE <span class="title">LoadPe</span><span class="params">()</span></span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line">    DWORD  dwOldProc = <span class="number">0</span>;</span><br><span class="line">    PIMAGE_IMPORT_DESCRIPTOR pImpHdr = <span class="literal">NULL</span>;</span><br><span class="line">    IMAGE_IMPORT_DESCRIPTOR  zeroImp = &#123; <span class="number">0</span> &#125;;</span><br><span class="line">    HANDLE hDll = <span class="literal">NULL</span>;</span><br><span class="line">    PIMAGE_THUNK_DATA pTmpThunk = <span class="literal">NULL</span>;</span><br><span class="line">    DWORD  dwPFNAddr = <span class="number">0</span>;</span><br><span class="line">    DWORD  dwIAT = <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 获取模块句柄</span></span><br><span class="line">    HANDLE hInst = <span class="built_in">GetModuleHandle</span>(<span class="literal">NULL</span>);</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 读取文件</span></span><br><span class="line">    HANDLE hFile = <span class="built_in">CreateFile</span>(g_szExeName, GENERIC_READ, FILE_SHARE_READ, <span class="literal">NULL</span>, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, <span class="literal">NULL</span>);</span><br><span class="line">    <span class="keyword">if</span> (hFile == INVALID_HANDLE_VALUE)</span><br><span class="line">    &#123;</span><br><span class="line">        <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 创建文件映射对象</span></span><br><span class="line">    HANDLE hFileMap = <span class="built_in">CreateFileMapping</span>(hFile, <span class="literal">NULL</span>, PAGE_READONLY, <span class="number">0</span>, <span class="number">0</span>, <span class="literal">NULL</span>);</span><br><span class="line">    <span class="keyword">if</span> (hFileMap == <span class="literal">NULL</span>)</span><br><span class="line">    &#123;</span><br><span class="line">        <span class="built_in">CloseHandle</span>(hFile);</span><br><span class="line">        <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="type">void</span>* lpMapAddr = <span class="built_in">MapViewOfFile</span>(hFileMap, FILE_MAP_READ, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>);</span><br><span class="line">    <span class="keyword">if</span> (lpMapAddr == <span class="literal">NULL</span>)</span><br><span class="line">    &#123;</span><br><span class="line">        <span class="built_in">CloseHandle</span>(hFileMap);</span><br><span class="line">        <span class="built_in">CloseHandle</span>(hFile);</span><br><span class="line">        <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 拷贝PE头</span></span><br><span class="line">    PIMAGE_DOS_HEADER pDosHeader = (PIMAGE_DOS_HEADER)lpMapAddr;</span><br><span class="line">    PIMAGE_NT_HEADERS pNtHeader = (PIMAGE_NT_HEADERS)((DWORD)lpMapAddr + pDosHeader-&gt;e_lfanew);</span><br><span class="line"></span><br><span class="line">    DWORD dwSizeOfHeaders = pNtHeader-&gt;OptionalHeader.SizeOfHeaders;</span><br><span class="line">    DWORD dwNumOfSection = pNtHeader-&gt;FileHeader.NumberOfSections;</span><br><span class="line"></span><br><span class="line">    <span class="comment">//获取节表首地址  (选项头地址+ 大小)</span></span><br><span class="line">    PIMAGE_SECTION_HEADER pSecHdr = (PIMAGE_SECTION_HEADER)((DWORD)pNtHeader-&gt;FileHeader.SizeOfOptionalHeader + (DWORD)(&amp;pNtHeader-&gt;OptionalHeader));</span><br><span class="line"></span><br><span class="line">    DWORD dwOep = (DWORD)hInst + pNtHeader-&gt;OptionalHeader.AddressOfEntryPoint;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 更改内存属性</span></span><br><span class="line">    <span class="built_in">VirtualProtect</span>(hInst, IMAGE_SIZE, PAGE_EXECUTE_READWRITE, &amp;dwOldProc);</span><br><span class="line"></span><br><span class="line">    <span class="comment">//拷贝PE头</span></span><br><span class="line">    <span class="built_in">memcpy</span>(hInst, lpMapAddr, dwSizeOfHeaders);</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 拷贝拷贝节区数据</span></span><br><span class="line">    DWORD i = <span class="number">0</span>;</span><br><span class="line">    <span class="keyword">while</span> (dwNumOfSection &gt; i)</span><br><span class="line">    &#123;</span><br><span class="line">        <span class="comment">//拷贝数据</span></span><br><span class="line">        DWORD pDst = (DWORD)hInst + (DWORD)pSecHdr-&gt;VirtualAddress;</span><br><span class="line">        DWORD pSrc = (DWORD)lpMapAddr + (DWORD)pSecHdr-&gt;PointerToRawData;</span><br><span class="line">        <span class="comment">//DWORD pSrc = (DWORD)pSecHdr;</span></span><br><span class="line">        <span class="built_in">memcpy</span>((<span class="type">void</span>*)pDst, (<span class="type">void</span>*)pSrc, pSecHdr-&gt;SizeOfRawData);</span><br><span class="line">        <span class="type">int</span> nSecHdrSzie = <span class="keyword">sizeof</span>(IMAGE_SECTION_HEADER);</span><br><span class="line"></span><br><span class="line">        pSecHdr = (PIMAGE_SECTION_HEADER)((DWORD)pSecHdr + (DWORD)nSecHdrSzie);</span><br><span class="line"></span><br><span class="line">        i++;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">//获取导入表地址</span></span><br><span class="line">    pImpHdr = (PIMAGE_IMPORT_DESCRIPTOR)((DWORD)pNtHeader-&gt;OptionalHeader.DataDirectory[<span class="number">1</span>].VirtualAddress</span><br><span class="line">              + (DWORD)hInst);</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 处理导入表</span></span><br><span class="line">    <span class="keyword">while</span> (TRUE)</span><br><span class="line">    &#123;</span><br><span class="line">        <span class="comment">// 遇到全0项，遍历结束</span></span><br><span class="line">        <span class="type">int</span> nRet = <span class="built_in">memcmp</span>(pImpHdr, &amp;zeroImp, <span class="keyword">sizeof</span>(IMAGE_IMPORT_DESCRIPTOR));</span><br><span class="line">        <span class="keyword">if</span> (nRet == <span class="number">0</span>)</span><br><span class="line">        &#123;</span><br><span class="line">            <span class="keyword">break</span>;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="comment">//判断字段, 为空则结束</span></span><br><span class="line"></span><br><span class="line">        <span class="keyword">if</span> (pImpHdr-&gt;Name == <span class="literal">NULL</span> || pImpHdr-&gt;FirstThunk == <span class="literal">NULL</span>)</span><br><span class="line">        &#123;</span><br><span class="line">            <span class="keyword">break</span>;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">        DWORD pNameAddre = (DWORD)pImpHdr-&gt;Name + (DWORD)hInst;</span><br><span class="line">        <span class="comment">// 加载dll</span></span><br><span class="line">        HMODULE hDll = <span class="built_in">LoadLibrary</span>((LPCSTR)pNameAddre);</span><br><span class="line">        <span class="keyword">if</span> (hDll == <span class="literal">NULL</span>)</span><br><span class="line">        &#123;</span><br><span class="line">            <span class="keyword">break</span>;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        DWORD pFunAddr = <span class="number">0</span>;</span><br><span class="line">        DWORD pIAT = (DWORD)pImpHdr-&gt;FirstThunk + (DWORD)hInst;</span><br><span class="line">        DWORD pINT = (DWORD)pImpHdr-&gt;OriginalFirstThunk;</span><br><span class="line">        <span class="keyword">if</span> (pINT != <span class="number">0</span>)</span><br><span class="line">        &#123;</span><br><span class="line">            pFunAddr = pINT + (DWORD)hInst;</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">else</span></span><br><span class="line">        &#123;</span><br><span class="line">            pFunAddr = pIAT;</span><br><span class="line"></span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="comment">// 遍历导入名称表</span></span><br><span class="line">        <span class="keyword">while</span> (<span class="literal">true</span>)&#123;</span><br><span class="line">            DWORD pAddr = *(DWORD*)pFunAddr;</span><br><span class="line">            <span class="keyword">if</span> (pAddr == <span class="number">0</span>)</span><br><span class="line">            &#123;</span><br><span class="line">                <span class="keyword">break</span>;</span><br><span class="line">            &#125;</span><br><span class="line">            DWORD  pFun = <span class="number">0</span>;</span><br><span class="line">            <span class="keyword">if</span> (pAddr &amp; <span class="number">0x80000000</span>)</span><br><span class="line">            &#123;</span><br><span class="line">                <span class="comment">//序号导入, 获取序号</span></span><br><span class="line">                pFun = pAddr &amp; <span class="number">0xffff</span>;</span><br><span class="line">            &#125;</span><br><span class="line">            <span class="keyword">else</span></span><br><span class="line">            &#123;</span><br><span class="line">                pFun = pAddr + <span class="number">2</span> + (DWORD)hInst;</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            DWORD  dwPFNAddr = (DWORD)<span class="built_in">GetProcAddress</span>(hDll, (LPCSTR)<span class="built_in">LOWORD</span>(pFun));</span><br><span class="line">            *(DWORD*)pIAT = dwPFNAddr;</span><br><span class="line">            pIAT += <span class="number">4</span>;</span><br><span class="line">            pFunAddr+=<span class="number">4</span>;</span><br><span class="line">       &#125;</span><br><span class="line"></span><br><span class="line">        pImpHdr = (PIMAGE_IMPORT_DESCRIPTOR)((DWORD)pImpHdr + (DWORD)<span class="keyword">sizeof</span>(IMAGE_IMPORT_DESCRIPTOR));</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 关闭句柄</span></span><br><span class="line">    <span class="built_in">UnmapViewOfFile</span>(lpMapAddr);</span><br><span class="line">    <span class="built_in">CloseHandle</span>(hFileMap);</span><br><span class="line">    <span class="built_in">CloseHandle</span>(hFile);</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 返回地址</span></span><br><span class="line">    <span class="keyword">return</span> &amp;dwOep;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="meta">#<span class="keyword">endif</span> <span class="comment">// 0</span></span></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line"></span><br><span class="line"><span class="meta">#<span class="keyword">if</span> 1</span></span><br><span class="line">    <span class="comment">// 加载PE文件，返回原OEP</span></span><br><span class="line">    <span class="type">void</span>* pOep = <span class="built_in">LoadPe</span>();</span><br><span class="line">    <span class="keyword">if</span> (pOep != <span class="literal">NULL</span>)</span><br><span class="line">    &#123;</span><br><span class="line">        __asm jmp pOep</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line"><span class="meta">#<span class="keyword">endif</span> <span class="comment">// 0</span></span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;Windows.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;stdio.h&gt;</span></span></span><br><span class="line"></span><br><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br><span class="line"></span><br><span class="line"><span class="meta">#<span class="keyword">define</span> FILESIZE  0x00020000         <span class="comment">//目标进程的SizeofImage</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">define</span> IMAGEBASE 0x01000000</span></span><br><span class="line"></span><br><span class="line"><span class="type">char</span> szExeDataBuff[FILESIZE] = &#123;<span class="number">1</span>&#125;;</span><br><span class="line"><span class="type">char</span> g_szExeName[] = <span class="string">&quot;winmine.exe&quot;</span>;   <span class="comment">//要加载的进程路径</span></span><br><span class="line"></span><br><span class="line">DWORD g_oep = <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">LoadPe</span><span class="params">()</span></span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 创建文件映射</span></span><br><span class="line">    <span class="comment">//打开文件</span></span><br><span class="line">	HANDLE hFile = <span class="built_in">CreateFile</span>(g_szExeName, GENERIC_READ, FILE_SHARE_READ, <span class="literal">NULL</span>, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, <span class="literal">NULL</span>);</span><br><span class="line">	<span class="keyword">if</span> (hFile == INVALID_HANDLE_VALUE)</span><br><span class="line">	&#123;</span><br><span class="line">		<span class="keyword">return</span> ;</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 创建文件映射对象</span></span><br><span class="line">	HANDLE hFileMap = <span class="built_in">CreateFileMapping</span>(hFile, <span class="literal">NULL</span>, PAGE_READONLY, <span class="number">0</span>, <span class="number">0</span>, <span class="literal">NULL</span>);</span><br><span class="line">	<span class="keyword">if</span> (hFileMap == <span class="literal">NULL</span>)</span><br><span class="line">	&#123;</span><br><span class="line">		<span class="built_in">CloseHandle</span>(hFile);</span><br><span class="line">		<span class="keyword">return</span>;</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">//将文件映射进内存</span></span><br><span class="line">	LPVOID pView = <span class="built_in">MapViewOfFile</span>(hFileMap, FILE_MAP_READ, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>);</span><br><span class="line">	<span class="keyword">if</span> (pView == <span class="literal">NULL</span>)</span><br><span class="line">	&#123;</span><br><span class="line">		<span class="built_in">CloseHandle</span>(hFileMap);</span><br><span class="line">		<span class="built_in">CloseHandle</span>(hFile);</span><br><span class="line">		<span class="keyword">return</span>;</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 修改代码节属性</span></span><br><span class="line">    DWORD nOldProtect = <span class="number">0</span>;</span><br><span class="line">    <span class="built_in">VirtualProtect</span>((LPVOID)IMAGEBASE, FILESIZE, PAGE_EXECUTE_READWRITE, &amp;nOldProtect);</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 处理PE</span></span><br><span class="line">    PIMAGE_DOS_HEADER pDos = (PIMAGE_DOS_HEADER)pView;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 获取pe头大小</span></span><br><span class="line">    PIMAGE_NT_HEADERS32 pNt = (PIMAGE_NT_HEADERS32)((DWORD)pView + pDos-&gt;e_lfanew);</span><br><span class="line"></span><br><span class="line">    <span class="built_in">memcpy</span>((<span class="type">void</span>*)IMAGEBASE, (<span class="type">void</span>*)pDos, pNt-&gt;OptionalHeader.SizeOfHeaders);</span><br><span class="line"></span><br><span class="line">    <span class="comment">// OEP</span></span><br><span class="line">    g_oep = pNt-&gt;OptionalHeader.AddressOfEntryPoint + IMAGEBASE;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 解析节</span></span><br><span class="line">    PIMAGE_SECTION_HEADER pSec = (PIMAGE_SECTION_HEADER)((DWORD) &amp; (pNt-&gt;OptionalHeader.Magic) + pNt-&gt;FileHeader.SizeOfOptionalHeader);</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 节数量</span></span><br><span class="line">    <span class="type">unsigned</span> <span class="type">int</span> nNumberOfSections = pNt-&gt;FileHeader.NumberOfSections;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">while</span> (nNumberOfSections != <span class="number">0</span>)</span><br><span class="line">    &#123;</span><br><span class="line">        <span class="type">void</span>* pVirtualAddress = (<span class="type">void</span>*)(pSec-&gt;VirtualAddress + IMAGEBASE);</span><br><span class="line">        <span class="type">void</span>* pFileAddress = (<span class="type">void</span>*)(pSec-&gt;PointerToRawData + (DWORD)pDos);</span><br><span class="line">        <span class="built_in">memcpy</span>(pVirtualAddress, pFileAddress, pSec-&gt;SizeOfRawData);</span><br><span class="line">        nNumberOfSections--;</span><br><span class="line">        pSec++;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (pNt-&gt;OptionalHeader.NumberOfRvaAndSizes &gt; <span class="number">2</span>)</span><br><span class="line">    &#123;</span><br><span class="line">        <span class="comment">// 处理导入表</span></span><br><span class="line">        PIMAGE_IMPORT_DESCRIPTOR pIm = (PIMAGE_IMPORT_DESCRIPTOR)(pNt-&gt;OptionalHeader.DataDirectory[<span class="number">1</span>].VirtualAddress + IMAGEBASE);</span><br><span class="line">        <span class="keyword">while</span> (pIm-&gt;Name &amp;&amp; pIm-&gt;FirstThunk)</span><br><span class="line">        &#123;</span><br><span class="line">            HMODULE hModule = <span class="built_in">LoadLibraryA</span>((<span class="type">char</span>*)(pIm-&gt;Name + IMAGEBASE));</span><br><span class="line">            <span class="keyword">if</span> (hModule == <span class="literal">NULL</span>)</span><br><span class="line">            &#123;</span><br><span class="line">                pIm++;</span><br><span class="line">                <span class="keyword">continue</span>;</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            DWORD dwThunkData = pIm-&gt;OriginalFirstThunk ? pIm-&gt;OriginalFirstThunk : pIm-&gt;FirstThunk;</span><br><span class="line">            <span class="keyword">if</span> (dwThunkData == <span class="number">0</span>)</span><br><span class="line">            &#123;</span><br><span class="line">                <span class="keyword">return</span> ;</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            PIMAGE_THUNK_DATA pThunkData = (PIMAGE_THUNK_DATA)(dwThunkData + IMAGEBASE);</span><br><span class="line">            DWORD* pPfn = (DWORD*)(pIm-&gt;FirstThunk + IMAGEBASE);</span><br><span class="line">            <span class="keyword">while</span> (pThunkData-&gt;u1.AddressOfData)</span><br><span class="line">            &#123;</span><br><span class="line">                FARPROC farProc = <span class="number">0</span>;</span><br><span class="line">                LPCSTR lpParam2 = <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">                <span class="comment">// 最高位判断</span></span><br><span class="line">                <span class="keyword">if</span> (pThunkData-&gt;u1.AddressOfData &amp; <span class="number">0x80000000</span>)</span><br><span class="line">                &#123;</span><br><span class="line">                    <span class="comment">// 序号</span></span><br><span class="line">                    lpParam2 = <span class="built_in">LPCSTR</span>(<span class="built_in">LOWORD</span>(pThunkData-&gt;u1.AddressOfData));</span><br><span class="line">                &#125;</span><br><span class="line">                <span class="keyword">else</span></span><br><span class="line">                &#123;</span><br><span class="line">                    <span class="comment">// 函数名</span></span><br><span class="line">                    lpParam2 = <span class="built_in">LPCSTR</span>(pThunkData-&gt;u1.AddressOfData + IMAGEBASE + <span class="number">2</span>);</span><br><span class="line">                &#125;</span><br><span class="line">                farProc = <span class="built_in">GetProcAddress</span>(hModule, lpParam2);</span><br><span class="line"></span><br><span class="line">                <span class="comment">// 填充IAT</span></span><br><span class="line">                *pPfn = (DWORD)farProc;</span><br><span class="line">                pThunkData++;</span><br><span class="line">                pPfn++;</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            pIm++;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">//取消映射</span></span><br><span class="line">    <span class="built_in">UnmapViewOfFile</span>(pView);</span><br><span class="line">    <span class="comment">//关闭文件映射对象</span></span><br><span class="line">    <span class="built_in">CloseHandle</span>(hFileMap);</span><br><span class="line">    <span class="comment">//关闭文件</span></span><br><span class="line">    <span class="built_in">CloseHandle</span>(hFile);</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line">    <span class="built_in">LoadPe</span>();</span><br><span class="line">    <span class="keyword">if</span> (g_oep != <span class="number">0</span>)</span><br><span class="line">    &#123;</span><br><span class="line">        __asm</span><br><span class="line">        &#123;</span><br><span class="line">            jmp g_oep;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<p>思路: 主要难点是代码后移,留出空间</p>
+<p>方法1:   内联   汇编    开始  nop</p>
+<p>方法2:  把代码放到dll中</p>
+<p>方法3:  合并节,全局变量是放在未初始化的节内合并后就会在第一个节</p>
+<p>合并节代码：</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br><span class="line">144</span><br><span class="line">145</span><br><span class="line">146</span><br><span class="line">147</span><br><span class="line">148</span><br><span class="line">149</span><br><span class="line">150</span><br><span class="line">151</span><br><span class="line">152</span><br><span class="line">153</span><br><span class="line">154</span><br><span class="line">155</span><br><span class="line">156</span><br><span class="line">157</span><br><span class="line">158</span><br><span class="line">159</span><br><span class="line">160</span><br><span class="line">161</span><br><span class="line">162</span><br><span class="line">163</span><br><span class="line">164</span><br><span class="line">165</span><br><span class="line">166</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;Windows.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">pragma</span> bss_seg (<span class="string">&quot;.mySec&quot;</span>)</span></span><br><span class="line"><span class="type">char</span> g_aryImageSize[<span class="number">0x200000</span>];</span><br><span class="line"></span><br><span class="line"><span class="meta">#<span class="keyword">pragma</span> bss_seg()</span></span><br><span class="line"><span class="meta">#<span class="keyword">pragma</span> comment(linker,<span class="string">&quot;/MERGE:.mySec=.textbss&quot;</span>)</span></span><br><span class="line"></span><br><span class="line"><span class="type">const</span> <span class="type">char</span>* g_szExe = <span class="string">&quot;mspaint.exe&quot;</span>;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line"></span><br><span class="line">	HANDLE hFile = <span class="literal">NULL</span>;</span><br><span class="line">	HANDLE hFileMap = <span class="literal">NULL</span>;</span><br><span class="line">	LPVOID pFileBuf = <span class="literal">NULL</span>;</span><br><span class="line">	IMAGE_DOS_HEADER* pDosHdr = <span class="literal">NULL</span>;</span><br><span class="line">	IMAGE_NT_HEADERS* pNtHdr = <span class="literal">NULL</span>;</span><br><span class="line">	IMAGE_FILE_HEADER* pFileHdr = <span class="literal">NULL</span>;</span><br><span class="line">	IMAGE_OPTIONAL_HEADER* pOptHdr = <span class="literal">NULL</span>;</span><br><span class="line">	IMAGE_SECTION_HEADER* pSecHdr = <span class="literal">NULL</span>;</span><br><span class="line">	IMAGE_IMPORT_DESCRIPTOR* pImpDes = <span class="literal">NULL</span>;</span><br><span class="line">	DWORD dwSizeOfOptHdr = <span class="number">0</span>;</span><br><span class="line">	DWORD dwNumOfSecs = <span class="number">0</span>;</span><br><span class="line">	HANDLE hMod = <span class="literal">NULL</span>;</span><br><span class="line">	DWORD  dwSizeOfHeader = <span class="number">0</span>;</span><br><span class="line">	DWORD dwOldProc = <span class="number">0</span>;</span><br><span class="line">	DWORD dwEntry = <span class="number">0</span>;</span><br><span class="line">	HMODULE hDll = <span class="literal">NULL</span>;</span><br><span class="line">	LPDWORD pINT = <span class="literal">NULL</span>;</span><br><span class="line">	LPDWORD pIAT = <span class="literal">NULL</span>;</span><br><span class="line">	DWORD dwAddrOfFunc = <span class="number">0</span>;</span><br><span class="line">	IMAGE_IMPORT_DESCRIPTOR zeroImp;</span><br><span class="line"></span><br><span class="line">	<span class="built_in">memset</span>(&amp;zeroImp, <span class="number">0</span>, <span class="keyword">sizeof</span>(IMAGE_IMPORT_DESCRIPTOR));</span><br><span class="line"></span><br><span class="line">	<span class="comment">//1、创建文件</span></span><br><span class="line">	hMod = <span class="built_in">GetModuleHandle</span>(<span class="literal">NULL</span>);</span><br><span class="line"></span><br><span class="line">	hFile = <span class="built_in">CreateFile</span>(g_szExe,</span><br><span class="line">		GENERIC_READ,</span><br><span class="line">		FILE_SHARE_READ,</span><br><span class="line">		<span class="literal">NULL</span>,</span><br><span class="line">		OPEN_EXISTING,</span><br><span class="line">		FILE_ATTRIBUTE_NORMAL,</span><br><span class="line">		<span class="literal">NULL</span>);</span><br><span class="line">	<span class="keyword">if</span> (hFile == INVALID_HANDLE_VALUE)</span><br><span class="line">	&#123;</span><br><span class="line">		<span class="built_in">OutputDebugString</span>(<span class="string">&quot;Could not open file.&quot;</span>);</span><br><span class="line">		<span class="keyword">return</span> <span class="number">-1</span>;</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//2、创建文件映射</span></span><br><span class="line">	hFileMap = <span class="built_in">CreateFileMapping</span>(hFile, <span class="literal">NULL</span>, PAGE_READONLY, <span class="number">0</span>, <span class="number">0</span>, <span class="literal">NULL</span>);</span><br><span class="line"></span><br><span class="line">	<span class="keyword">if</span> (hFileMap == <span class="literal">NULL</span>)</span><br><span class="line">	&#123;</span><br><span class="line">		<span class="built_in">OutputDebugString</span>(<span class="string">&quot;Could not create file-mapping object.&quot;</span>);</span><br><span class="line">		<span class="keyword">return</span> <span class="number">-1</span>;</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//3、映射文件内容到内存</span></span><br><span class="line">	pFileBuf = <span class="built_in">MapViewOfFile</span>(hFileMap, FILE_MAP_READ, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>);</span><br><span class="line">	<span class="keyword">if</span> (pFileBuf == <span class="literal">NULL</span>)</span><br><span class="line">	&#123;</span><br><span class="line">		<span class="built_in">OutputDebugString</span>(<span class="string">&quot;Could not map view of file.&quot;</span>);</span><br><span class="line">		<span class="keyword">return</span> <span class="number">-1</span>;</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="comment">//4、解析DOS头</span></span><br><span class="line">	pDosHdr = (IMAGE_DOS_HEADER*)pFileBuf;</span><br><span class="line">	<span class="comment">//5、解析NT头</span></span><br><span class="line">	pNtHdr = (IMAGE_NT_HEADERS*)(pDosHdr-&gt;e_lfanew + (<span class="type">char</span>*)pFileBuf);</span><br><span class="line">	<span class="comment">//6、解析文件头</span></span><br><span class="line">	pFileHdr = &amp;(pNtHdr-&gt;FileHeader);</span><br><span class="line">	<span class="comment">//7、解析选项头</span></span><br><span class="line">	pOptHdr = &amp;(pNtHdr-&gt;OptionalHeader);</span><br><span class="line">	<span class="comment">//8、获取节表个数和选项头大小</span></span><br><span class="line">	dwSizeOfOptHdr = pFileHdr-&gt;SizeOfOptionalHeader;</span><br><span class="line">	dwNumOfSecs = pFileHdr-&gt;NumberOfSections;</span><br><span class="line">	<span class="comment">//9、解析节表</span></span><br><span class="line">	pSecHdr = (IMAGE_SECTION_HEADER*)((<span class="type">char</span>*)pOptHdr + dwSizeOfOptHdr);</span><br><span class="line">	<span class="comment">//10、获取PE头大小和入口点(RVA)</span></span><br><span class="line">	dwSizeOfHeader = pOptHdr-&gt;SizeOfHeaders;</span><br><span class="line">	dwEntry = pOptHdr-&gt;AddressOfEntryPoint + (DWORD)hMod;</span><br><span class="line">	<span class="comment">//11、获取导入表入口</span></span><br><span class="line">	pImpDes = (IMAGE_IMPORT_DESCRIPTOR*)pOptHdr-&gt;DataDirectory[<span class="number">1</span>].VirtualAddress;</span><br><span class="line">	pImpDes = (IMAGE_IMPORT_DESCRIPTOR*)((DWORD)pImpDes + (DWORD)hMod);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//12、拷贝PE头</span></span><br><span class="line">	<span class="built_in">VirtualProtect</span>(hMod, dwSizeOfHeader, PAGE_EXECUTE_READWRITE, &amp;dwOldProc);</span><br><span class="line">	<span class="built_in">memcpy</span>(hMod, pDosHdr, dwSizeOfHeader);</span><br><span class="line"></span><br><span class="line">	<span class="comment">//13、拷贝节数据</span></span><br><span class="line">	IMAGE_SECTION_HEADER* pSecTmpHdr = pSecHdr;</span><br><span class="line">	<span class="keyword">for</span> (<span class="type">size_t</span> i = <span class="number">0</span>; i &lt; dwNumOfSecs; i++)</span><br><span class="line">	&#123;</span><br><span class="line">		LPVOID pSecDataFileOffset = (<span class="type">char</span>*)pFileBuf + pSecTmpHdr-&gt;PointerToRawData;</span><br><span class="line"></span><br><span class="line">		LPVOID pSecDataMemory = (LPVOID)((DWORD)hMod + pSecTmpHdr-&gt;VirtualAddress);</span><br><span class="line"></span><br><span class="line">		<span class="built_in">VirtualProtect</span>(pSecDataMemory, pSecTmpHdr-&gt;Misc.VirtualSize, PAGE_EXECUTE_READWRITE, &amp;dwOldProc);</span><br><span class="line"></span><br><span class="line">		<span class="built_in">memcpy</span>(pSecDataMemory, pSecDataFileOffset, pSecTmpHdr-&gt;SizeOfRawData);</span><br><span class="line"></span><br><span class="line">		pSecTmpHdr = (IMAGE_SECTION_HEADER*)((<span class="type">char</span>*)pSecTmpHdr + <span class="keyword">sizeof</span>(IMAGE_SECTION_HEADER));</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">	<span class="comment">//14、拷贝导入表信息</span></span><br><span class="line">	<span class="keyword">while</span> (<span class="literal">true</span>)</span><br><span class="line">	&#123;</span><br><span class="line">		<span class="keyword">if</span> (pImpDes-&gt;Characteristics == <span class="number">0</span> &amp;&amp;</span><br><span class="line">			pImpDes-&gt;FirstThunk == <span class="number">0</span> &amp;&amp;</span><br><span class="line">			pImpDes-&gt;Name == <span class="number">0</span>)</span><br><span class="line">		&#123;</span><br><span class="line">			<span class="keyword">break</span>;</span><br><span class="line">		&#125;</span><br><span class="line"></span><br><span class="line">		<span class="keyword">if</span> (pImpDes-&gt;Name == <span class="literal">NULL</span>)</span><br><span class="line">		&#123;</span><br><span class="line">			<span class="keyword">break</span>;</span><br><span class="line">		&#125;</span><br><span class="line">		LPSTR pDllName = (LPSTR)((DWORD)hMod + pImpDes-&gt;Name);</span><br><span class="line">		hDll = <span class="built_in">LoadLibrary</span>(pDllName);</span><br><span class="line"></span><br><span class="line">		<span class="keyword">if</span> (pImpDes-&gt;FirstThunk == <span class="literal">NULL</span>)</span><br><span class="line">		&#123;</span><br><span class="line">			<span class="keyword">break</span>;</span><br><span class="line">		&#125;</span><br><span class="line"></span><br><span class="line">		<span class="comment">//获取导入名称表</span></span><br><span class="line">		pINT = (LPDWORD)((DWORD)hMod + pImpDes-&gt;OriginalFirstThunk);</span><br><span class="line">		<span class="keyword">if</span> (pINT == <span class="literal">NULL</span>)</span><br><span class="line">		&#123;</span><br><span class="line">			pINT = (LPDWORD)((DWORD)hMod + pImpDes-&gt;FirstThunk);</span><br><span class="line">		&#125;</span><br><span class="line">		<span class="comment">//获取导入地址表</span></span><br><span class="line">		pIAT = (LPDWORD)((DWORD)hMod + pImpDes-&gt;FirstThunk);</span><br><span class="line"></span><br><span class="line">		<span class="comment">//</span></span><br><span class="line">		<span class="keyword">while</span> (<span class="literal">true</span>)</span><br><span class="line">		&#123;</span><br><span class="line">			DWORD dwINT = *pINT;</span><br><span class="line">			<span class="keyword">if</span> (dwINT == <span class="number">0</span>)</span><br><span class="line">			&#123;</span><br><span class="line">				<span class="keyword">break</span>;</span><br><span class="line">			&#125;</span><br><span class="line"></span><br><span class="line">			<span class="comment">//判断是符号导入还是名称导入</span></span><br><span class="line">			LPSTR pApiName = <span class="literal">NULL</span>;</span><br><span class="line">			<span class="keyword">if</span> (dwINT &amp; <span class="number">0x80000000</span>)</span><br><span class="line">			&#123;</span><br><span class="line">				pApiName = (LPSTR)dwINT;</span><br><span class="line">				pApiName = <span class="built_in">LPSTR</span>((DWORD)pApiName &amp; <span class="number">0x0000ffff</span>);</span><br><span class="line">			&#125;</span><br><span class="line">			<span class="keyword">else</span></span><br><span class="line">			&#123;</span><br><span class="line">				pApiName = <span class="built_in">LPSTR</span>(dwINT + (DWORD)hMod + <span class="keyword">sizeof</span>(WORD));</span><br><span class="line">			&#125;</span><br><span class="line">			*pIAT = (DWORD)<span class="built_in">GetProcAddress</span>(hDll, pApiName);</span><br><span class="line"></span><br><span class="line">			pINT++;</span><br><span class="line">			pIAT++;</span><br><span class="line">		&#125;</span><br><span class="line">		pImpDes++;</span><br><span class="line">	&#125;</span><br><span class="line"></span><br><span class="line">	__asm jmp dwEntry;</span><br><span class="line">	<span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h2 id="二、手写最小-PE"><a href="#二、手写最小-PE" class="headerlink" title="二、手写最小 PE"></a>二、手写最小 PE</h2><h3 id="本节内容"><a href="#本节内容" class="headerlink" title="本节内容"></a>本节内容</h3><h4 id="实现目标"><a href="#实现目标" class="headerlink" title="实现目标"></a>实现目标</h4><ul>
+<li>实现目标：手写实现不大于 200 Byte大小的PE文件（又名：畸形PE&#x2F;变形PE），要求MessageBox弹框显示一个字符串。</li>
+<li>实现要点：充分利用空间，在保证遵循PE结构的基础上对数据结构进行重构存放。</li>
+</ul>
+<h4 id="环境工具"><a href="#环境工具" class="headerlink" title="环境工具"></a>环境工具</h4><ul>
+<li>运行环境–XP系统：XP对于畸形PE的兼容性更高。参数检查相对win7和win10更宽松</li>
+<li>编辑器–winhex：用于编写PE文件。</li>
+</ul>
+<h4 id="步骤"><a href="#步骤" class="headerlink" title="步骤"></a>步骤</h4><h5 id="1-创建文件"><a href="#1-创建文件" class="headerlink" title="1.创建文件"></a>1.创建文件</h5><ul>
+<li>使用winhex工具，新建200字节大小的文件</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image4.png" alt="手写最小 PE - 1.创建文件" title="1.创建文件" class="">
+                <p class="image-box-title">1.创建文件</p>
+            </div>
+
+<p>myWinPE.exe文件创建流程</p>
+<h5 id="2-编写DOS-HEADER部分-大小为-0x-40"><a href="#2-编写DOS-HEADER部分-大小为-0x-40" class="headerlink" title="2.编写DOS_HEADER部分  (大小为 0x 40 )"></a>2.编写DOS_HEADER部分  (大小为 0x 40 )</h5><ul>
+<li><p>**文件偏移+0x00（注1），**<strong>WORD e_magic→’MZ’文件头标识：<strong>0x5A4D</strong>（注2）</strong></p>
+</li>
+<li><p>*<em>文件偏移+0x3C，<strong><strong>LONG e_lfanew→指向</strong></strong>NT头</em>***’PE’标识的地址：**0x00000040</p>
+</li>
+<li><p>此处设置NT头地址为0x4偏移的原因：1.充分利用每字节可用空间，DOS除首尾两字段外都非必要字段，可用；2.当NT头置于0x4处，0x3C的功能不仅是指向NT头标识，还将成为选项头的成员SectionAlignment（文件对齐值），在XP中，此项最小值为4。综上两点，此处写入0x4最为合适。</p>
+</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image5.png" alt="手写最小 PE - 2.编写DOS_HEADER部分 (大小为 0x 40 )" title="2.编写DOS_HEADER部分 (大小为 0x 40 )" class="">
+                <p class="image-box-title">2.编写DOS_HEADER部分 (大小为 0x 40 )</p>
+            </div>
+
+<p>DOS_HEADER部分内容</p>
+<h5 id="3-编写NT头的Signature部分"><a href="#3-编写NT头的Signature部分" class="headerlink" title="3.编写NT头的Signature部分"></a>3.编写NT头的Signature部分</h5><p>Dos头中间有 大量 无用数据,可以把  NT 头数据拷到 dos 头 偏移位4的位置,然后修改 dos头 指向 NT头的偏移但是全部拷贝放不下,因此只能拷贝一部分,到导入表结束(因为后面的数据表没用)</p>
+<ul>
+<li><strong>文件偏移+0x04，<strong>DWORD Signature→</strong>‘PE00’<strong>NT头标识</strong>：0x00004550</strong></li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image6.png" alt="手写最小 PE - 3.编写NT头的Signature部分" title="3.编写NT头的Signature部分" class="">
+                <p class="image-box-title">3.编写NT头的Signature部分</p>
+            </div>
+
+<h5 id="4-编写NT头的FILE-HEADER部分"><a href="#4-编写NT头的FILE-HEADER部分" class="headerlink" title="4.编写NT头的FILE_HEADER部分"></a>4.编写NT头的FILE_HEADER部分</h5><ul>
+<li><p><strong>文件偏移+0x08，<strong>WORD Machine→指定程序的运行平台</strong>：0x104C（运行于</strong>Intel 386**）**</p>
+</li>
+<li><p><strong>文件偏移+0x10，<strong>WORD NumberOfSections→PE中的节数量</strong>：0x0001（最小限值）</strong></p>
+</li>
+<li><p><strong>文件偏移+0x18，<strong>WORD SizeOfOptionalHeader→选项头大小</strong>：0x0080</strong></p>
+</li>
+<li><p>选项头大小默认为0xE0，不过以目标为导向，我们还是要力求最小，计算可得，不包含数据目录字段的选项头结构体大小是0x60，而每一个数据目录数组元素的大小是0x8，此处我们留出4个数据目录元素的大小，即4*8&#x3D;0x20，加上0x60&#x3D;0x80。</p>
+</li>
+<li><p>**文件偏移+0x1A，**WORD Characteristics→文件属性：0x010F</p>
+</li>
+<li><p>0x010F组合属性表示：只在32位平台上运行的不存在行信息、重定位信息、符号信息的可执行文件。</p>
+</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image7.png" alt="手写最小 PE - 4.编写NT头的FILE_HEADER部分" title="4.编写NT头的FILE_HEADER部分" class="">
+                <p class="image-box-title">4.编写NT头的FILE_HEADER部分</p>
+            </div>
+
+<p>NT头的FILE_HEADER部分内容</p>
+<h5 id="5-编写NT头的OPTIONAL-HEADER部分"><a href="#5-编写NT头的OPTIONAL-HEADER部分" class="headerlink" title="5.编写NT头的OPTIONAL_HEADER部分"></a>5.编写NT头的OPTIONAL_HEADER部分</h5><ul>
+<li><strong>文件偏移+0x1C，<strong>WORD Magic→PE标志字即程序位数</strong>：0x010B（32位系统）</strong></li>
+<li><strong>文件偏移+0x28，D</strong>WORD AddressOfEntryPoint→程序执行入口RVA**：0x00000000**</li>
+<li><strong>文件偏移+0x38，<strong>DWORD ImageBase→内存加载基址</strong>：0x00400000（exe默认）</strong></li>
+<li><strong>文件偏移+0x40，<strong>DWORD FileAlignment→文件对齐值</strong>：0x00000004（最小限值）</strong></li>
+<li>**文件偏移+0x4C，**WORD  MajorSubsystemVersion→主子系统版本号：<strong>0x0004（恢复默认不可修改）</strong></li>
+<li>**文件偏移+0x4E，**WORD  MinorSubsystemVersion→副子系统版本号：<strong>0x0000（恢复默认不可修改）</strong></li>
+<li>**文件偏移+0x50，**DWORD  Win32VersionValue→版本号，XP中须为0：<strong>0x00000000</strong></li>
+<li>**文件偏移+0x54，**DWORD SizeOfImage→PE文件在进程内存中的总大小：<strong>0x00001000（内存预计占用1页内）</strong></li>
+<li>**文件偏移+0x58，**DWORD SizeOfHeaders→PE文件头部在文件中的总大小：<strong>0x000000C4（&#x3D;文件实现目标大小）</strong></li>
+<li>**文件偏移+0x60，**WORD  Subsystem→程序类型：<strong>0x0002（<strong>2&#x3D;图形界面</strong>）</strong></li>
+<li>**文件偏移+0x62，**WORD   DllCharacteristics→文件特性：<strong>0x0000（<strong>默认为0</strong>）</strong></li>
+<li>**文件偏移+0x64，**DWORD  SizeOfStackReserve→初始化时保留的栈大小：<strong>0x07FFFFFF</strong></li>
+<li>**文件偏移+0x68，**DWORD  SizeOfStackCommit→初始化时实际提交的栈大小：<strong>0x07FFFFFF</strong></li>
+<li>**文件偏移+0x6C，**DWORD  SizeOfHeapReserve→初始化时保留的堆大小：<strong>0x07FFFFFF</strong></li>
+<li>**文件偏移+0x70，**DWORD  SizeOfHeapCommit→初始化时实际提交的堆大小：<strong>0x07FFFFFF</strong></li>
+<li>**文件偏移+0x78，**DWORD  NumberOfRvaAndSizes→数据目录的元素个数：<strong>0x00000004</strong></li>
+<li>**文件偏移+0x7C，**DataDirectory[4]→4项元素的数据目录：<strong>全0</strong></li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image8.png" alt="手写最小 PE - 5.编写NT头的OPTIONAL_HEADER部分" title="5.编写NT头的OPTIONAL_HEADER部分" class="">
+                <p class="image-box-title">5.编写NT头的OPTIONAL_HEADER部分</p>
+            </div>
+
+<p>NT头的OPTIONAL_HEADER部分内容</p>
+<h5 id="6-编写节表部分"><a href="#6-编写节表部分" class="headerlink" title="6.编写节表部分"></a>6.编写节表部分</h5><ul>
+<li><p><strong>文件偏移+0xA4，<strong>DWORD VirtualSize→内存时机占用大小</strong>：0x000000C4</strong></p>
+</li>
+<li><p><strong>文件偏移+0xA8，<strong>DWORD VirtualAddress→内存地址RVA</strong>：0x00000000</strong></p>
+</li>
+<li><p><strong>文件偏移+0xAC，<strong>DWORD SizeOfRawData→文件大小</strong>：0x000000C4</strong></p>
+</li>
+<li><p><strong>文件偏移+0xB0，<strong>DWORD PointerToRawData→文件偏移</strong>：0x00000000</strong></p>
+</li>
+<li><p><strong>文件偏移+0xC4，<strong>DWORD Characteristics→节属性</strong>：0x</strong>E00000E0</p>
+</li>
+<li><p><strong>0x</strong>E00000E0 &#x3D; 1110 0000 0000 0000 0000 0000 1110 0000，根据图3-5显示，此属性值表示节中包含代码、已初始化数据和未初始化数据，且映射到内存后的页面可执行可读写。</p>
+</li>
+<li><p>***0xA4-0xB3含义：**从文件偏移为0x0的位置，拷贝0xC4大小的数据到内存偏移为0x0的位置，占用内存0xC4大小</p>
+</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image9.png" alt="手写最小 PE - 6.编写节表部分" title="6.编写节表部分" class="">
+                <p class="image-box-title">6.编写节表部分</p>
+            </div>
+
+<p>节表部分内容</p>
+<h5 id="7-基础PE总览（xdm先备份一下，再做后方花里胡哨的操作）"><a href="#7-基础PE总览（xdm先备份一下，再做后方花里胡哨的操作）" class="headerlink" title="7.基础PE总览（xdm先备份一下，再做后方花里胡哨的操作）"></a>7.基础PE总览（xdm先备份一下，再做后方花里胡哨的操作）</h5><div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image10.png" alt="手写最小 PE - 7.基础PE总览（xdm先备份一下，再做后方花里胡哨的操作）" title="7.基础PE总览（xdm先备份一下，再做后方花里胡哨的操作）" class="">
+                <p class="image-box-title">7.基础PE总览（xdm先备份一下，再做后方花里胡哨的操作）</p>
+            </div>
+
+<p>基础PE内容总览</p>
+<h5 id="8-编写导入内容：库-函数"><a href="#8-编写导入内容：库-函数" class="headerlink" title="8.编写导入内容：库+函数"></a>8.编写导入内容：库+函数</h5><ul>
+<li><p>根据导入内容思考设计：实现弹框需要写入两项内容：1.库名（user32）；2.函数名（MessageBoxA）。根据两个字符串的长度（+00结束符）找到最合适的位置并写入：</p>
+</li>
+<li><p><strong>文件偏移+0x30， dll名</strong>：<strong>“user32 “，7Byte</strong></p>
+</li>
+<li><p><strong>文件偏移+0x0C， 函数名</strong>：**”**MessageBoxA <strong>“，12Byte</strong></p>
+</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image11.png" alt="手写最小 PE - 8.编写导入内容：库+函数" title="8.编写导入内容：库+函数" class="">
+                <p class="image-box-title">8.编写导入内容：库+函数</p>
+            </div>
+
+<p>写入库名和函数名</p>
+<h5 id="9-编写导入表项"><a href="#9-编写导入表项" class="headerlink" title="9.编写导入表项"></a>9.编写导入表项</h5><ul>
+<li>导入表IMAGE_IMPORT_DESCRIPTOR 置于<strong>0xB0处</strong>，因为PE加载后，0xB0-0xC3处内存会被初始化为全0。</li>
+<li><strong>文件偏移+0xBC</strong>：DWORD   Name→RVA指向dll名：<strong>0x00000030</strong></li>
+<li><strong>文件偏移+0xC0</strong>：DWORD   FirstThunk→RVA指向IAT表：<strong>0x0000009C</strong></li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image12.png" alt="手写最小 PE - 9.编写导入表项" title="9.编写导入表项" class="">
+                <p class="image-box-title">9.编写导入表项</p>
+            </div>
+
+<h5 id="10-编写IAT表-IMAGE-THUNK-DATA32"><a href="#10-编写IAT表-IMAGE-THUNK-DATA32" class="headerlink" title="10.编写IAT表 IMAGE_THUNK_DATA32"></a>10.编写IAT表 IMAGE_THUNK_DATA32</h5><ul>
+<li><p><strong>文件偏移+0x9C</strong>，PIMAGE_IMPORT_BY_NAME  AddressOfData→指向IMAGE_IMPORT_BY_NAME：<strong>0x0000000A</strong></p>
+</li>
+<li><p><strong>因为</strong>IMAGE_IMPORT_BY_NAME结构体的指向函数名的NAME成员前还有一个WORD Hint成员，所以指向的地址需要跳过一个WORD 2字节，以实现NAME指向函数名。</p>
+</li>
+<li><p><strong>文件偏移+0xA0</strong>，以全0作结尾项：<strong>0x00000000</strong></p>
+</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image13.png" alt="手写最小 PE - 10.编写IAT表 IMAGE_THUNK_DATA32" title="10.编写IAT表 IMAGE_THUNK_DATA32" class="">
+                <p class="image-box-title">10.编写IAT表 IMAGE_THUNK_DATA32</p>
+            </div>
+
+<h5 id="11-将导入表位置写入数据目录中"><a href="#11-将导入表位置写入数据目录中" class="headerlink" title="11.将导入表位置写入数据目录中"></a>11.将导入表位置写入数据目录中</h5><ul>
+<li><strong>文件偏移+0x80</strong>，DataDirectory[1]导入表位置：0x000000B0</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image14.png" alt="手写最小 PE - 11.将导入表位置写入数据目录中" title="11.将导入表位置写入数据目录中" class="">
+                <p class="image-box-title">11.将导入表位置写入数据目录中</p>
+            </div>
+<ul>
+<li>OD检测：内存窗口中跟随地址0x40009C，以”长型→地址”方式查看，可见导入成功。</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image15.png" alt="手写最小 PE - 11.将导入表位置写入数据目录中（2）" title="11.将导入表位置写入数据目录中（2）" class="">
+                <p class="image-box-title">11.将导入表位置写入数据目录中（2）</p>
+            </div>
+
+<h5 id="12-编写汇编指令：获取MessageBoxA函数地址并传参调用"><a href="#12-编写汇编指令：获取MessageBoxA函数地址并传参调用" class="headerlink" title="12.编写汇编指令：获取MessageBoxA函数地址并传参调用"></a>12.编写汇编指令：获取MessageBoxA函数地址并传参调用</h5><ul>
+<li><strong>文件偏移+0x60</strong>，在选项头的堆栈空间值区编写弹框文本：”hello world”</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image16.png" alt="手写最小 PE - 12.编写汇编指令：获取MessageBoxA函数地址并传参调用" title="12.编写汇编指令：获取MessageBoxA函数地址并传参调用" class="">
+                <p class="image-box-title">12.编写汇编指令：获取MessageBoxA函数地址并传参调用</p>
+            </div>
+<ul>
+<li>*选线头主版本号不可用，故以副链接器版本号成员处（0x1F）开始非重要区域编写指令：</li>
+<li><strong>文件偏移+0x1F</strong>，参数4 UINT uType→对话框按钮类型：6A 00 &#x3D; push 0（注3）</li>
+<li><strong>文件偏移+0x21</strong>，参数3 LPCTSTR lpCaption→消息框标题：6A 00 &#x3D; push 0</li>
+<li><strong>文件偏移+0x23</strong>，参数2 LPCTSTR lpText→消息框内容，指向”hello world”：68 64004000 &#x3D; push 00400064</li>
+<li><strong>文件偏移+0x25</strong>，参数1 HWND hWnd→窗口句柄：6A 00 &#x3D; push 0</li>
+<li><strong>文件偏移+0x2A</strong>，短跳至空闲区以备调用函数：EB18&#x3D; jmp short 00400044</li>
+<li><strong>文件偏移+0x44</strong>，从IAT表中获取API地址并调用：FF15 9C004000&#x3D; CALL  0040009C</li>
+<li><strong>文件偏移+0x4A</strong>，调用后返回：C3&#x3D;ret</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image17.png" alt="手写最小 PE - 12.编写汇编指令：获取MessageBoxA函数地址并传参调用（2）" title="12.编写汇编指令：获取MessageBoxA函数地址并传参调用（2）" class="">
+                <p class="image-box-title">12.编写汇编指令：获取MessageBoxA函数地址并传参调用（2）</p>
+            </div>
+
+<h5 id="14-修改OEP"><a href="#14-修改OEP" class="headerlink" title="14.修改OEP"></a>14.修改OEP</h5><ul>
+<li><strong>文件偏移+0x44</strong>，OEP：FF15 9C004000&#x3D; CALL  0040009C</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image18.png" alt="手写最小 PE - 14.修改OEP" title="14.修改OEP" class="">
+                <p class="image-box-title">14.修改OEP</p>
+            </div>
+
+<h5 id="15-完整PE总览"><a href="#15-完整PE总览" class="headerlink" title="15.完整PE总览"></a>15.完整PE总览</h5><div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image19.png" alt="手写最小 PE - 15.完整PE总览" title="15.完整PE总览" class="">
+                <p class="image-box-title">15.完整PE总览</p>
+            </div>
+
+<h4 id="操作"><a href="#操作" class="headerlink" title="操作"></a>操作</h4><div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image20.png" alt="手写最小 PE - 操作" title="操作" class="">
+                <p class="image-box-title">操作</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image21.png" alt="手写最小 PE - 操作（2）" title="操作（2）" class="">
+                <p class="image-box-title">操作（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image22.png" alt="手写最小 PE - 操作（3）" title="操作（3）" class="">
+                <p class="image-box-title">操作（3）</p>
+            </div>
+
+<p>修改导入表,导入表占 20字节 但前面 12个字节都没用</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image23.png" alt="手写最小 PE - 操作（4）" title="操作（4）" class="">
+                <p class="image-box-title">操作（4）</p>
+            </div>
+
+<p>上述操作之后的代码</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image24.png" alt="手写最小 PE - 操作（5）" title="操作（5）" class="">
+                <p class="image-box-title">操作（5）</p>
+            </div>
+
+<p>点击运行发现报错,说明我们的代码有问题</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image25.png" alt="手写最小 PE - 操作（6）" title="操作（6）" class="">
+                <p class="image-box-title">操作（6）</p>
+            </div>
+
+<p>用OD 查看,发现导入函数并没有加载进来,说明我们的导入表构件的有问题</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image26.png" alt="手写最小 PE - 操作（7）" title="操作（7）" class="">
+                <p class="image-box-title">操作（7）</p>
+            </div>
+
+<p>初步检查发现如下错误</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image27.png" alt="手写最小 PE - 操作（8）" title="操作（8）" class="">
+                <p class="image-box-title">操作（8）</p>
+            </div>
+
+<p>继续寻找错误并把没用的数据用CC填充</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image28.png" alt="手写最小 PE - 操作（9）" title="操作（9）" class="">
+                <p class="image-box-title">操作（9）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image29.png" alt="手写最小 PE - 操作（10）" title="操作（10）" class="">
+                <p class="image-box-title">操作（10）</p>
+            </div>
+
+<p>还是有错误,继续寻找</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image30.png" alt="手写最小 PE - 操作（11）" title="操作（11）" class="">
+                <p class="image-box-title">操作（11）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image31.png" alt="手写最小 PE - 操作（12）" title="操作（12）" class="">
+                <p class="image-box-title">操作（12）</p>
+            </div>
+
+<p>继续找错误</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image32.png" alt="手写最小 PE - 操作（13）" title="操作（13）" class="">
+                <p class="image-box-title">操作（13）</p>
+            </div>
+
+<p>再到OD去看,可以看到函数已经加载进来了</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image33.png" alt="手写最小 PE - 操作（14）" title="操作（14）" class="">
+                <p class="image-box-title">操作（14）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image34.png" alt="手写最小 PE - 操作（15）" title="操作（15）" class="">
+                <p class="image-box-title">操作（15）</p>
+            </div>
+
+<p>说明我们格式已经对了,接下来就是写代码了</p>
+<p>函数入口点,之所以跳到 64,因此哪里空间多一点,可以写代码</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image35.png" alt="手写最小 PE - 操作（16）" title="操作（16）" class="">
+                <p class="image-box-title">操作（16）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image36.png" alt="手写最小 PE - 操作（17）" title="操作（17）" class="">
+                <p class="image-box-title">操作（17）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image37.png" alt="手写最小 PE - 操作（18）" title="操作（18）" class="">
+                <p class="image-box-title">操作（18）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image38.png" alt="手写最小 PE - 操作（19）" title="操作（19）" class="">
+                <p class="image-box-title">操作（19）</p>
+            </div>
+
+<p>运行发现只有标题没有内容,怀疑可能是栈被破坏了</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image39.png" alt="手写最小 PE - 操作（20）" title="操作（20）" class="">
+                <p class="image-box-title">操作（20）</p>
+            </div>
+
+<p>有一个标志  Win32VersionValue ,xp必须为0,win7 和win10不用管</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image40.png" alt="手写最小 PE - 操作（21）" title="操作（21）" class="">
+                <p class="image-box-title">操作（21）</p>
+            </div>
+
+<p>点击发现功能实现了</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image41.png" alt="手写最小 PE - 操作（22）" title="操作（22）" class="">
+                <p class="image-box-title">操作（22）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image42.png" alt="手写最小 PE - 操作（23）" title="操作（23）" class="">
+                <p class="image-box-title">操作（23）</p>
+            </div>
+
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line">Offset      0  1  2  3  4  5  6  7   8  9  A  B  C  D  E  F</span><br><span class="line"></span><br><span class="line">00000000   4D 5A CC CC 50 45 00 00  4C 01 01 00 75 73 65 72   MZ烫PE  L   user</span><br><span class="line">00000010   33 32 2E 64 6C 6C 00 CC  80 00 0F 01 0B 01 4D 65   32.dll 虁     Me</span><br><span class="line">00000020   73 73 61 67 65 42 6F 78  41 00 CC CC 30 00 00 00   ssageBoxA 烫0</span><br><span class="line">00000030   6A 00 EB 30 CC CC CC CC  00 00 40 00 04 00 00 00   j ?烫烫  @</span><br><span class="line">00000040   04 00 00 00 CC CC CC CC  CC CC CC CC 04 00 CC CC       烫烫烫烫  烫</span><br><span class="line">00000050   00 00 00 00 00 10 00 00  C4 00 00 00 CC CC CC CC           ?  烫烫</span><br><span class="line">00000060   02 00 00 00 68 0C 00 40  00 68 1E 00 40 00 6A 00       h  @ h  @ j</span><br><span class="line">00000070   FF 15 B8 00 40 00 C3 CC  04 00 00 00 00 00 00 00    ?@ 锰</span><br><span class="line">00000080   00 00 00 00 90 00 00 00  CC CC CC CC 00 00 00 00       ?  烫烫</span><br><span class="line">00000090   00 00 00 00 00 00 00 00  00 00 00 00 0C 00 00 00</span><br><span class="line">000000A0   B8 00 00 00 C4 00 00 00  00 00 00 00 C4 00 00 00   ?  ?      ?</span><br><span class="line">000000B0   00 00 00 00 00 00 00 00  1C 00 00 00 00 00 00 00</span><br><span class="line">000000C0   40 00 00 C0                                        @</span><br></pre></td></tr></table></figure>
+
+<p>还可以继续减少大小</p>
+<p>因为系统准备内存会在里面填充0 , 因为后面的0可以全部删除 ,又因为 第一个节就算不给属性系统也会自动给,所以也可以不要</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">Offset      0  1  2  3  4  5  6  7   8  9  A  B  C  D  E  F</span><br><span class="line"></span><br><span class="line">00000000   4D 5A CC CC 50 45 00 00  4C 01 01 00 75 73 65 72   MZ烫PE  L   user</span><br><span class="line">00000010   33 32 2E 64 6C 6C 00 CC  80 00 0F 01 0B 01 4D 65   32.dll 虁     Me</span><br><span class="line">00000020   73 73 61 67 65 42 6F 78  41 00 CC CC 30 00 00 00   ssageBoxA 烫0</span><br><span class="line">00000030   6A 00 EB 30 CC CC CC CC  00 00 40 00 04 00 00 00   j ?烫烫  @</span><br><span class="line">00000040   04 00 00 00 CC CC CC CC  CC CC CC CC 04 00 CC CC       烫烫烫烫  烫</span><br><span class="line">00000050   00 00 00 00 00 10 00 00  C4 00 00 00 CC CC CC CC           ?  烫烫</span><br><span class="line">00000060   02 00 00 00 68 0C 00 40  00 68 1E 00 40 00 6A 00       h  @ h  @ j</span><br><span class="line">00000070   FF 15 B8 00 40 00 C3 CC  04 00 00 00 00 00 00 00    ?@ 锰</span><br><span class="line">00000080   00 00 00 00 90 00 00 00  CC CC CC CC 00 00 00 00       ?  烫烫</span><br><span class="line">00000090   00 00 00 00 00 00 00 00  00 00 00 00 0C 00 00 00</span><br><span class="line">000000A0   B8 00 00 00 C4 00 00 00  00 00 00 00 C4 00 00 00   ?  ?      ?</span><br><span class="line">000000B0   00 00 00 00 00 00 00 00  1C</span><br></pre></td></tr></table></figure>
+
+<p>注意上面的可执行程序在 win10 无法运行,因为win10检查比较严格</p>
+<h3 id="二、本节作业"><a href="#二、本节作业" class="headerlink" title="二、本节作业"></a>二、本节作业</h3><p>规则：</p>
+<p>\1. 小于185字节</p>
+<p>\2. PE头不能放在偏移为4的位置</p>
+<p>\3. 不能写死MessageBox地址，必须要有导入表</p>
+<p>技巧:   通过修改选项头大小来控制节表位置,让他与数据表重合, 弹窗内容可以用PE .</p>
+<p>PE.7z(1 KB)<a href="./pe.7z"></a></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">Offset      0  1  2  3  4  5  6  7   8  9  A  B  C  D  E  F</span><br><span class="line"></span><br><span class="line">00000000   4D 5A 50 00 12 00 00 00  00 00 00 00 50 45 00 00   MZP         PE</span><br><span class="line">00000010   4C 01 01 00 4D 65 73 73  61 67 65 42 6F 78 41 00   L   MessageBoxA</span><br><span class="line">00000020   40 00 8E 81 0B 01 68 0C  00 40 00 6A 00 FF 15 04   @ ?  h  @ j </span><br><span class="line">00000030   00 40 00 C3 38 00 00 00  6A 00 EB 28 0C 00 00 00    @ ?   j ?</span><br><span class="line">00000040   00 00 40 00 04 00 00 00  04 00 00 00 75 73 65 72     @         user</span><br><span class="line">00000050   33 32 00 00 04 00 00 00  00 00 00 00 00 10 00 00   32</span><br><span class="line">00000060   90 00 00 00 6A 00 EB BE  02 00 00 00 90 00 00 00       j 刖</span><br><span class="line">00000070   00 00 00 00 90 00 00 00  00 00 00 00 90 00 00 00</span><br><span class="line">00000080   02 00 00 00 4C 00 00 00  04 00 00 00 78                L       x</span><br></pre></td></tr></table></figure>
+
+<h2 id="三、补课补充"><a href="#三、补课补充" class="headerlink" title="三、补课补充"></a>三、补课补充</h2><p>提高动手能力的方法,多看别人的代码,自己多写一写,看的多了,见多识广就自然会写了</p>
+<p>有导入函数就有导入dll,导入函数是不会被优化的.因为无法确定是否会被用,而且也不清楚代码大小</p>
+<p>导入表跟静态链接没有关系,静态链接是直接把代码直接链接到可执行文件中,调了动态链接库,就会有导入表,不调就没有</p>
+<p>改变节属性后,相同属性的节会自动合并,合并的顺序是按照节名的 ascii 码顺序排序</p>
+<h3 id="C-代码后移的方式"><a href="#C-代码后移的方式" class="headerlink" title="C++ 代码后移的方式"></a>C++ 代码后移的方式</h3><figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">define</span> NOP10  __asm nop   __asm nop  __asm nop  __asm nop  __asm nop  __asm nop  __asm nop  __asm nop  __asm nop  __asm nop</span></span><br><span class="line"><span class="meta">#<span class="keyword">define</span> NOP100 NOP10  NOP10  NOP10  NOP10  NOP10  NOP10  NOP10  NOP10  NOP10  NOP10</span></span><br><span class="line"><span class="meta">#<span class="keyword">define</span> NOP1000  NOP100 NOP100 NOP100 NOP100 NOP100 NOP100 NOP100 NOP100 NOP100 NOP100</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">int</span> APIENTRY <span class="title">wWinMain</span><span class="params">(_In_ HINSTANCE hInstance,</span></span></span><br><span class="line"><span class="params"><span class="function">                     _In_opt_ HINSTANCE hPrevInstance,</span></span></span><br><span class="line"><span class="params"><span class="function">                     _In_ LPWSTR    lpCmdLine,</span></span></span><br><span class="line"><span class="params"><span class="function">                     _In_ <span class="type">int</span>       nCmdShow)</span></span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line">   <span class="function">NOP10</span></span><br><span class="line"><span class="function">   <span class="title">MessageBox</span><span class="params">(<span class="literal">NULL</span>, _T(<span class="string">&quot;hellow&quot;</span>),_T(<span class="string">&quot;hellow&quot;</span>),MB_OK)</span></span>;</span><br><span class="line"></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image43.png" alt="补课补充 - C++ 代码后移的方式" title="C++ 代码后移的方式" class="">
+                <p class="image-box-title">C++ 代码后移的方式</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image44.png" alt="补课补充 - C++ 代码后移的方式（2）" title="C++ 代码后移的方式（2）" class="">
+                <p class="image-box-title">C++ 代码后移的方式（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image45.png" alt="补课补充 - C++ 代码后移的方式（3）" title="C++ 代码后移的方式（3）" class="">
+                <p class="image-box-title">C++ 代码后移的方式（3）</p>
+            </div>
+
+<p>向带有附加数据的进程中添加数据(例如 CE)</p>
+<p>如果附加数据检查不严格就没事</p>
+<p>而且不一定非要加在 exe中 ,也可以把数据放入加载的dll 没有附加数据的dll中</p>
+<p>如果上面都不满足,那么就先把最后一个节节拓展,把附加数据放入节中,想要加数据可以再去添加节或者拓展节都可以,注意修改 SizeOfImage,不一定适用于所有进程</p>
+<p>判断自己的可执行文件是否被修改了看</p>
+<p>用MD5值校验,如果不一样就说被修改了</p>
+<p>txt是纯文本文件,没有格式</p>
+<p>节表注入</p>
+<p>添加节</p>
+<p>第一步:添加节数据</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image46.png" alt="补课补充 - C++ 代码后移的方式（4）" title="C++ 代码后移的方式（4）" class="">
+                <p class="image-box-title">C++ 代码后移的方式（4）</p>
+            </div>
+
+<p>第二步:添加节数据</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image47.png" alt="补课补充 - C++ 代码后移的方式（5）" title="C++ 代码后移的方式（5）" class="">
+                <p class="image-box-title">C++ 代码后移的方式（5）</p>
+            </div>
+
+<p>第三步:文件头中节个数加1</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image48.png" alt="补课补充 - C++ 代码后移的方式（6）" title="C++ 代码后移的方式（6）" class="">
+                <p class="image-box-title">C++ 代码后移的方式（6）</p>
+            </div>
+
+<p>第四步:修正PE在内存中总大小</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image49.png" alt="补课补充 - C++ 代码后移的方式（7）" title="C++ 代码后移的方式（7）" class="">
+                <p class="image-box-title">C++ 代码后移的方式（7）</p>
+            </div>
+
+<p>拓展节</p>
+<p>第一步添加节数据</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image50.png" alt="补课补充 - C++ 代码后移的方式（8）" title="C++ 代码后移的方式（8）" class="">
+                <p class="image-box-title">C++ 代码后移的方式（8）</p>
+            </div>
+
+<p>第二步修正最后一个节的文件和内存大小</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image51.png" alt="补课补充 - C++ 代码后移的方式（9）" title="C++ 代码后移的方式（9）" class="">
+                <p class="image-box-title">C++ 代码后移的方式（9）</p>
+            </div>
+
+<p>第三步修正PE在内存中总大小</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image52.png" alt="补课补充 - C++ 代码后移的方式（10）" title="C++ 代码后移的方式（10）" class="">
+                <p class="image-box-title">C++ 代码后移的方式（10）</p>
+            </div>
+
+<p>导入表注入</p>
+<p>第一步增加节</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image53.png" alt="补课补充 - C++ 代码后移的方式（11）" title="C++ 代码后移的方式（11）" class="">
+                <p class="image-box-title">C++ 代码后移的方式（11）</p>
+            </div>
+
+<p>第二步拷贝源导入表</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image54.png" alt="补课补充 - C++ 代码后移的方式（12）" title="C++ 代码后移的方式（12）" class="">
+                <p class="image-box-title">C++ 代码后移的方式（12）</p>
+            </div>
+
+<p>第三步导入表添加一项</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image55.png" alt="补课补充 - C++ 代码后移的方式（13）" title="C++ 代码后移的方式（13）" class="">
+                <p class="image-box-title">C++ 代码后移的方式（13）</p>
+            </div>
+
+<p>第四步数据目录中导入表地址指向新节的导入表</p>
+<div class="image-box">
+                <img src="/images/pe/loadpe-minipe/image56.png" alt="补课补充 - C++ 代码后移的方式（14）" title="C++ 代码后移的方式（14）" class="">
+                <p class="image-box-title">C++ 代码后移的方式（14）</p>
+            </div>
+
+
+        </div>
+
+        
+            <section class="post-copyright">
+                
+                    <p class="copyright-item">
+                        <span>Author:</span>
+                        <span>Ye HuaiCong</span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>Permalink:</span>
+                        <span><a href="https://yehuaicong.github.io/2026/11/06/LoadPE%E4%B8%8E%E6%89%8B%E5%86%99%E6%9C%80%E5%B0%8FPE/">https://yehuaicong.github.io/2026/11/06/LoadPE%E4%B8%8E%E6%89%8B%E5%86%99%E6%9C%80%E5%B0%8FPE/</a></span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>License:</span>
+                        <span>Copyright (c) 2019 <a target="_blank" rel="noopener" href="http://creativecommons.org/licenses/by-nc/4.0/">CC-BY-NC-4.0</a> LICENSE</span>
+                    </p>
+                
+                
+                     <p class="copyright-item">
+                         <span>Slogan:</span>
+                         <span>Do you believe in <strong>DESTINY</strong>?</span>
+                     </p>
+                
+
+            </section>
+        
+        <section class="post-tags">
+            <div>
+                <span>Tag(s):</span>
+                <span class="tag">
+                    
+                    
+                        <a href="/tags/%E4%BF%A1%E6%81%AF%E5%AE%89%E5%85%A8-%E9%80%86%E5%90%91-PE-LoadPE-PE%E5%8A%A0%E8%BD%BD%E5%99%A8-%E6%89%8B%E5%86%99PE-%E7%95%B8%E5%BD%A2PE-%E6%B1%87%E7%BC%96-winhex/"># 信息安全, 逆向, PE, LoadPE, PE加载器, 手写PE, 畸形PE, 汇编, winhex</a>
+                    
+                        
+                </span>
+            </div>
+            <div>
+                <a href="javascript:window.history.back();">back</a>
+                <span>· </span>
+                <a href="/">home</a>
+            </div>
+        </section>
+        <section class="post-nav">
+            
+                <a class="prev" rel="prev" href="/2026/11/06/PE%E9%87%8D%E5%AE%9A%E4%BD%8D%E8%A1%A8TLS%E8%A1%A8%E4%B8%8E%E8%B5%84%E6%BA%90%E8%A1%A8/">PE 重定位表、TLS 表与资源表</a>
+            
+            
+            <a class="next" rel="next" href="/2026/11/06/PE%E5%AF%BC%E5%85%A5%E8%A1%A8%E4%B8%8E%E5%AF%BC%E5%87%BA%E8%A1%A8/">PE 导入表与导出表</a>
+            
+        </section>
+
+
+    </article>
+</div>
+
+            </div>
+            <footer id="footer" class="footer">
+    <div class="copyright">
+        <span>© Ye HuaiCong | Powered by <a href="https://hexo.io" target="_blank">Hexo</a> & <a href="https://github.com/Siricee/hexo-theme-Chic" target="_blank">Chic</a></span>
+    </div>
+</footer>
+
+    </div>
+</body>
+
+</html>

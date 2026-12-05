@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+
+    <meta name="author" content="Ye HuaiCong">
+
+
+
+
+
+<title>PE 重定位表、TLS 表与资源表 | Hexo</title>
+
+
+
+    <link rel="icon" href="/%5Cdaomei-bear.ico">
+
+
+
+
+    <!-- stylesheets list from _config.yml -->
+    
+    <link rel="stylesheet" href="/css/style.css">
+    
+
+
+
+    <!-- scripts list from _config.yml -->
+    
+    <script src="/js/script.js"></script>
+    
+    <script src="/js/tocbot.min.js"></script>
+    
+
+
+
+    
+    
+        
+    
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+    <script>
+        // this function is used to check current theme before page loaded.
+        (() => {
+            const pagebody = document.getElementsByTagName('body')[0]
+
+            function setTheme(status) {
+
+                if (status === 'dark') {
+                    window.sessionStorage.theme = 'dark'
+                    pagebody.classList.add('dark-theme');
+
+                } else if (status === 'light') {
+                    window.sessionStorage.theme = 'light'
+                    pagebody.classList.remove('dark-theme');
+                }
+            };
+
+            setTheme(window.sessionStorage.theme)
+        })();
+    </script>
+
+    <div class="wrapper">
+        <header>
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-header header-logo"><a href="/">YHC&#39;s Blog</a></div>
+            <div class="menu navbar-right">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/category">Categories</a>
+                
+                <a class="menu-item" href="/tag">Tags</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+                
+                <input id="switch_default" type="checkbox" class="switch_default">
+                <label for="switch_default" class="toggleBtn"></label>
+            </div>
+        </div>
+    </nav>
+
+    
+    <nav class="navbar-mobile" id="nav-mobile">
+        <div class="container">
+            <div class="navbar-header">
+                <div>
+                    <a href="/">YHC&#39;s Blog</a><a id="mobile-toggle-theme">·&nbsp;Light</a>
+                </div>
+                <div class="menu-toggle" onclick="mobileBtn()">
+                    <svg class="menu-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M4.5 17.27q-.213 0-.356-.145T4 16.768t.144-.356t.356-.143h15q.213 0 .356.144q.144.144.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.144T4 11.999t.144-.356t.356-.143h15q.213 0 .356.144t.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.143Q4 7.443 4 7.23t.144-.356t.356-.143h15q.213 0 .356.144T20 7.23t-.144.356t-.356.144z"/></svg>
+                    <svg class="close-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><!-- Icon from Material Symbols Light by Google - https://github.com/google/material-design-icons/blob/master/LICENSE --><path fill="currentColor" d="m12 12.708l-5.246 5.246q-.14.14-.344.15t-.364-.15t-.16-.354t.16-.354L11.292 12L6.046 6.754q-.14-.14-.15-.344t.15-.364t.354-.16t.354.16L12 11.292l5.246-5.246q.14-.14.345-.15q.203-.01.363.15t.16.354t-.16.354L12.708 12l5.246 5.246q.14.14.15.345q.01.203-.15.363t-.354.16t-.354-.16z"/></svg>
+                </div>
+            </div>
+            <div class="menu" id="mobile-menu">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/category">Categories</a>
+                
+                <a class="menu-item" href="/tag">Tags</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+            </div>
+        </div>
+    </nav>
+
+</header>
+<script>
+    var mobileBtn = function f() {
+        var toggleMenu = document.getElementsByClassName("menu-toggle")[0];
+        var mobileMenu = document.getElementById("mobile-menu");
+        if (toggleMenu.classList.contains("active")) {
+            toggleMenu.classList.remove("active")
+            mobileMenu.classList.remove("active")
+        } else {
+            toggleMenu.classList.add("active")
+            mobileMenu.classList.add("active")
+        }
+    }
+</script>
+            <div class="main">
+                <div class="container">
+    
+    
+        <div class="post-toc">
+    <div class="tocbot-list">
+    </div>
+    <div class="tocbot-list-menu">
+        <a class="tocbot-toc-expand" onclick="expand_toc()">Expand all</a>
+        <a onclick="go_top()">Back to top</a>
+        <a onclick="go_bottom()">Go to bottom</a>
+    </div>
+</div>
+
+<script>
+    var tocbot_timer;
+    var DEPTH_MAX = 6; // 为 6 时展开所有
+    var tocbot_default_config = {
+        tocSelector: '.tocbot-list',
+        contentSelector: '.post-content',
+        headingSelector: 'h1, h2, h3, h4, h5',
+        orderedList: false,
+        scrollSmooth: true,
+        onClick: extend_click,
+    };
+
+    function extend_click() {
+        clearTimeout(tocbot_timer);
+        tocbot_timer = setTimeout(function() {
+            tocbot.refresh(obj_merge(tocbot_default_config, {
+                hasInnerContainers: true
+            }));
+        }, 420); // 这个值是由 tocbot 源码里定义的 scrollSmoothDuration 得来的
+    }
+
+    document.ready(function() {
+        tocbot.init(obj_merge(tocbot_default_config, {
+            collapseDepth: 1
+        }));
+    });
+
+    function expand_toc() {
+        var b = document.querySelector('.tocbot-toc-expand');
+        var expanded = b.getAttribute('data-expanded');
+        expanded ? b.removeAttribute('data-expanded') : b.setAttribute('data-expanded', true);
+        tocbot.refresh(obj_merge(tocbot_default_config, {
+            collapseDepth: expanded ? 1 : DEPTH_MAX
+        }));
+        b.innerText = expanded ? 'Expand all' : 'Collapse all';
+    }
+
+    function go_top() {
+        window.scrollTo(0, 0);
+    }
+
+    function go_bottom() {
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function obj_merge(target, source) {
+        for (var item in source) {
+            if (source.hasOwnProperty(item)) {
+                target[item] = source[item];
+            }
+        }
+        return target;
+    }
+</script>
+    
+
+    
+    <article class="post-wrap">
+        <header class="post-header">
+            <h1 class="post-title">PE 重定位表、TLS 表与资源表</h1>
+            
+                <div class="post-meta">
+                    
+                        Author: <a itemprop="author" rel="author" href="/">Ye HuaiCong</a>
+                    
+
+                    
+                        <span class="post-time">
+                        Date: <a href="#">十一月 6, 2026&nbsp;&nbsp;22:12:42</a>
+                        </span>
+                    
+                    
+                        <span class="post-category">
+                    Category:
+                            
+                                <a href="/categories/%E9%80%86%E5%90%91%E5%B7%A5%E7%A8%8B/">逆向工程</a>
+                            
+                        </span>
+                    
+                </div>
+            
+        </header>
+
+        <div class="post-content">
+            <blockquote>
+<p><strong>笔记来源</strong>：逆向课程 PE 专题笔记（day10、day11 及重定位表部分）</p>
+<p><strong>主线</strong>：重定位表 → TLS 表与回调函数 → 资源表的三层目录</p>
+</blockquote>
+<h2 id="一、重定位表"><a href="#一、重定位表" class="headerlink" title="一、重定位表"></a>一、重定位表</h2><p>定义：记录需要绝对地址修正的表，大多数绝对地址如果imagebase变化的话就无法使用，需要修正程序所调用的那些绝对地址。</p>
+<ul>
+<li><strong>修正方法：需要重定位的地址 + 偏移（当前基址 - PE的基址）</strong></li>
+<li>开了随机基址的程序才需要重定位，而DLL通常都有重定位表，因为不一定能够加载到DLL指定的ImageBase上。</li>
+</ul>
+<h4 id="OS如何判定是否重定位？"><a href="#OS如何判定是否重定位？" class="headerlink" title="OS如何判定是否重定位？"></a>OS如何判定是否重定位？</h4><ul>
+<li>先查看随机地址标志，标志开启，地址重定位</li>
+<li>再查看数据目录项 5 是否位NULL，不为NULL，基址重定位。</li>
+</ul>
+<p>我们现在都是玩固定基址的PE，随机基址涉及到要修代码，如果有重定位信息，就可以在内存中随便申请一块内存，把代码放进去跑。</p>
+<p>我们知道随机基址需要重定位表来修代码， 那么是修什么代码呢。</p>
+<p>实际上我们修的是使用绝对地址的代码，例如API的调用，通过IAT调用，这里就是使用的绝对地址，当模块基址改变时，原VA地址并没有保存API函数地址，所以就需要修正到正确的位置去获取API地址。</p>
+<h4 id="设计思路"><a href="#设计思路" class="headerlink" title="设计思路"></a>设计思路</h4><div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image1.png" alt="重定位表 - 设计思路" title="设计思路" class="">
+                <p class="image-box-title">设计思路</p>
+            </div>
+
+<p>假设以下 RVA 地址需要进行修正,最简单的方法是把下面的地址都记录下来,加载的时候直接去修正</p>
+<p>00001023</p>
+<p>00001028</p>
+<p>00001128</p>
+<p>00001228</p>
+<p>00001328</p>
+<p>00001428</p>
+<p>但是直接保存所有地址,那么数组的体积就会变得很大,那么如何减少体积呢</p>
+<p>可以按照  分页地址  +分页偏移 的方式记录,因为分页偏移只需要 2个字节就可以了</p>
+<p>00001000       分页基址</p>
+<p>0000014         总大小</p>
+<p>0023                分页偏移</p>
+<p>0028</p>
+<p>0128</p>
+<p>0228</p>
+<p>0328</p>
+<p>0428</p>
+<h4 id="重定位表的结构"><a href="#重定位表的结构" class="headerlink" title="重定位表的结构"></a>重定位表的结构</h4><ul>
+<li>重定位表的位置：在数据目录的[5]项，IMAGE_BASE_RELOCATION，共8+N字节。</li>
+</ul>
+<p>IMAGE_BASE_RELOCATION</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">// IMAGE_BASE_RELOCATION 重定位结构体，以8字节全0结尾</span><br><span class="line">typedef struct _IMAGE_BASE_RELOCATION &#123;</span><br><span class="line">	DWORD   VirtualAddress;	;+0x00, 分页基址</span><br><span class="line">	DWORD   SizeOfBlock;	;+0x04, 对应重定位数据块的大小，以字节为单位</span><br><span class="line"> 	// WORD TypeOffset[1]	;+0x08, 重定项位数组，个数=(SizeOfBlock-8)/2</span><br><span class="line">	// TypeOffset解析：高4位两个取值--0无需重定位(多用于对齐)，3需要重定位；低12位是页内偏移；</span><br><span class="line">&#125; IMAGE_BASE_RELOCATION;</span><br><span class="line">typedef IMAGE_BASE_RELOCATION ，* PIMAGE_BASE_RELOCATION;</span><br></pre></td></tr></table></figure>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image2.png" alt="重定位表 - 重定位表的结构" title="重定位表的结构" class="">
+                <p class="image-box-title">重定位表的结构</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image3.png" alt="重定位表 - 重定位表的结构（2）" title="重定位表的结构（2）" class="">
+                <p class="image-box-title">重定位表的结构（2）</p>
+            </div>
+
+<p>1F000 对应文件偏移 9200</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image4.png" alt="重定位表 - 重定位表的结构（3）" title="重定位表的结构（3）" class="">
+                <p class="image-box-title">重定位表的结构（3）</p>
+            </div>
+
+<p>所有分页的数据大小合计就是  3B0  跟 结构体里面的总大小一致</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image5.png" alt="重定位表 - 重定位表的结构（4）" title="重定位表的结构（4）" class="">
+                <p class="image-box-title">重定位表的结构（4）</p>
+            </div>
+
+<p>便宜的最高位是 3 表示需要被重定位 ,  0表示不需要,代表要对齐</p>
+<p>OD中,有下划线的是代表修正后的地址</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image6.png" alt="重定位表 - 重定位表的结构（5）" title="重定位表的结构（5）" class="">
+                <p class="image-box-title">重定位表的结构（5）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image7.png" alt="重定位表 - 重定位表的结构（6）" title="重定位表的结构（6）" class="">
+                <p class="image-box-title">重定位表的结构（6）</p>
+            </div>
+
+<p>3538 开头是3  表示是一个有效重定位项    偏移值是 538 ,分页是 12000</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image8.png" alt="重定位表 - 重定位表的结构（7）" title="重定位表的结构（7）" class="">
+                <p class="image-box-title">重定位表的结构（7）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image9.png" alt="重定位表 - 重定位表的结构（8）" title="重定位表的结构（8）" class="">
+                <p class="image-box-title">重定位表的结构（8）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image10.png" alt="重定位表 - 重定位表的结构（9）" title="重定位表的结构（9）" class="">
+                <p class="image-box-title">重定位表的结构（9）</p>
+            </div>
+
+<p>原基址: 10000000</p>
+<p>新基址: 78b80000</p>
+<p>偏移    : 68b80000</p>
+<p>地址 1001788c +  68b80000  &#x3D; 78 B9 78 8C</p>
+<p>8c  78  b9  78</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image11.png" alt="重定位表 - 重定位表的结构（10）" title="重定位表的结构（10）" class="">
+                <p class="image-box-title">重定位表的结构（10）</p>
+            </div>
+
+<p>LoadDll</p>
+<p>一个PE 有重定位表, 那么我们就可以把它加载到任意地址,然后修复重定位表即可,就可以模拟    LoadLibrary 了</p>
+<p>user32.dll 的 MessageBoxA  要在xp中运行 win10无法运行 因为 win10的 user32.dll 需要初始化一个全局变量</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br><span class="line">144</span><br><span class="line">145</span><br><span class="line">146</span><br><span class="line">147</span><br><span class="line">148</span><br><span class="line">149</span><br><span class="line">150</span><br><span class="line">151</span><br><span class="line">152</span><br><span class="line">153</span><br><span class="line">154</span><br><span class="line">155</span><br><span class="line">156</span><br><span class="line">157</span><br><span class="line">158</span><br><span class="line">159</span><br><span class="line">160</span><br><span class="line">161</span><br><span class="line">162</span><br><span class="line">163</span><br><span class="line">164</span><br><span class="line">165</span><br><span class="line">166</span><br><span class="line">167</span><br><span class="line">168</span><br><span class="line">169</span><br><span class="line">170</span><br><span class="line">171</span><br><span class="line">172</span><br><span class="line">173</span><br><span class="line">174</span><br><span class="line">175</span><br><span class="line">176</span><br><span class="line">177</span><br><span class="line">178</span><br><span class="line">179</span><br><span class="line">180</span><br><span class="line">181</span><br><span class="line">182</span><br><span class="line">183</span><br><span class="line">184</span><br><span class="line">185</span><br><span class="line">186</span><br><span class="line">187</span><br><span class="line">188</span><br><span class="line">189</span><br><span class="line">190</span><br><span class="line">191</span><br><span class="line">192</span><br><span class="line">193</span><br><span class="line">194</span><br><span class="line">195</span><br><span class="line">196</span><br><span class="line">197</span><br><span class="line">198</span><br><span class="line">199</span><br><span class="line">200</span><br><span class="line">201</span><br><span class="line">202</span><br><span class="line">203</span><br><span class="line">204</span><br><span class="line">205</span><br><span class="line">206</span><br><span class="line">207</span><br><span class="line">208</span><br><span class="line">209</span><br><span class="line">210</span><br><span class="line">211</span><br><span class="line">212</span><br><span class="line">213</span><br><span class="line">214</span><br><span class="line">215</span><br><span class="line">216</span><br><span class="line">217</span><br><span class="line">218</span><br><span class="line">219</span><br><span class="line">220</span><br><span class="line">221</span><br><span class="line">222</span><br><span class="line">223</span><br><span class="line">224</span><br><span class="line">225</span><br><span class="line">226</span><br><span class="line">227</span><br><span class="line">228</span><br><span class="line">229</span><br><span class="line">230</span><br><span class="line">231</span><br><span class="line">232</span><br><span class="line">233</span><br><span class="line">234</span><br><span class="line">235</span><br><span class="line">236</span><br><span class="line">237</span><br><span class="line">238</span><br><span class="line">239</span><br><span class="line">240</span><br><span class="line">241</span><br><span class="line">242</span><br><span class="line">243</span><br><span class="line">244</span><br><span class="line">245</span><br><span class="line">246</span><br><span class="line">247</span><br><span class="line">248</span><br><span class="line">249</span><br><span class="line">250</span><br><span class="line">251</span><br><span class="line">252</span><br><span class="line">253</span><br><span class="line">254</span><br><span class="line">255</span><br><span class="line">256</span><br><span class="line">257</span><br><span class="line">258</span><br><span class="line">259</span><br><span class="line">260</span><br><span class="line">261</span><br><span class="line">262</span><br><span class="line">263</span><br><span class="line">264</span><br><span class="line">265</span><br><span class="line">266</span><br><span class="line">267</span><br><span class="line">268</span><br><span class="line">269</span><br><span class="line">270</span><br><span class="line">271</span><br><span class="line">272</span><br><span class="line">273</span><br><span class="line">274</span><br><span class="line">275</span><br><span class="line">276</span><br><span class="line">277</span><br><span class="line">278</span><br><span class="line">279</span><br><span class="line">280</span><br><span class="line">281</span><br><span class="line">282</span><br><span class="line">283</span><br><span class="line">284</span><br><span class="line">285</span><br><span class="line">286</span><br><span class="line">287</span><br><span class="line">288</span><br><span class="line">289</span><br><span class="line">290</span><br><span class="line">291</span><br><span class="line">292</span><br><span class="line">293</span><br><span class="line">294</span><br><span class="line">295</span><br><span class="line">296</span><br><span class="line">297</span><br><span class="line">298</span><br><span class="line">299</span><br><span class="line">300</span><br><span class="line">301</span><br><span class="line">302</span><br><span class="line">303</span><br><span class="line">304</span><br><span class="line">305</span><br><span class="line">306</span><br><span class="line">307</span><br><span class="line">308</span><br><span class="line">309</span><br><span class="line">310</span><br><span class="line">311</span><br><span class="line">312</span><br><span class="line">313</span><br><span class="line">314</span><br><span class="line">315</span><br><span class="line">316</span><br><span class="line">317</span><br><span class="line">318</span><br><span class="line">319</span><br><span class="line">320</span><br><span class="line">321</span><br><span class="line">322</span><br><span class="line">323</span><br><span class="line">324</span><br><span class="line">325</span><br><span class="line">326</span><br><span class="line">327</span><br><span class="line">328</span><br><span class="line">329</span><br><span class="line">330</span><br><span class="line">331</span><br><span class="line">332</span><br><span class="line">333</span><br><span class="line">334</span><br><span class="line">335</span><br><span class="line">336</span><br><span class="line">337</span><br><span class="line">338</span><br><span class="line">339</span><br><span class="line">340</span><br><span class="line">341</span><br><span class="line">342</span><br><span class="line">343</span><br><span class="line">344</span><br><span class="line">345</span><br><span class="line">346</span><br><span class="line">347</span><br><span class="line">348</span><br><span class="line">349</span><br><span class="line">350</span><br><span class="line">351</span><br><span class="line">352</span><br><span class="line">353</span><br><span class="line">354</span><br><span class="line">355</span><br><span class="line">356</span><br><span class="line">357</span><br><span class="line">358</span><br><span class="line">359</span><br><span class="line">360</span><br><span class="line">361</span><br><span class="line">362</span><br><span class="line">363</span><br><span class="line">364</span><br><span class="line">365</span><br><span class="line">366</span><br><span class="line">367</span><br><span class="line">368</span><br><span class="line">369</span><br><span class="line">370</span><br><span class="line">371</span><br><span class="line">372</span><br><span class="line">373</span><br><span class="line">374</span><br><span class="line">375</span><br><span class="line">376</span><br><span class="line">377</span><br><span class="line">378</span><br><span class="line">379</span><br><span class="line">380</span><br><span class="line">381</span><br><span class="line">382</span><br><span class="line">383</span><br><span class="line">384</span><br><span class="line">385</span><br><span class="line">386</span><br><span class="line">387</span><br><span class="line">388</span><br><span class="line">389</span><br><span class="line">390</span><br><span class="line">391</span><br><span class="line">392</span><br><span class="line">393</span><br><span class="line">394</span><br><span class="line">395</span><br><span class="line">396</span><br><span class="line">397</span><br><span class="line">398</span><br><span class="line">399</span><br><span class="line">400</span><br><span class="line">401</span><br><span class="line">402</span><br><span class="line">403</span><br><span class="line">404</span><br><span class="line">405</span><br><span class="line">406</span><br><span class="line">407</span><br><span class="line">408</span><br><span class="line">409</span><br><span class="line">410</span><br><span class="line">411</span><br><span class="line">412</span><br><span class="line">413</span><br><span class="line">414</span><br><span class="line">415</span><br><span class="line">416</span><br><span class="line">417</span><br><span class="line">418</span><br><span class="line">419</span><br><span class="line">420</span><br><span class="line">421</span><br><span class="line">422</span><br><span class="line">423</span><br><span class="line">424</span><br><span class="line">425</span><br><span class="line">426</span><br><span class="line">427</span><br><span class="line">428</span><br></pre></td><td class="code"><pre><span class="line">.586</span><br><span class="line">.model flat,stdcall</span><br><span class="line">option casemap:none</span><br><span class="line"></span><br><span class="line">   include windows.inc</span><br><span class="line">   include user32.inc</span><br><span class="line">   include kernel32.inc</span><br><span class="line">   include msvcrt.inc</span><br><span class="line"></span><br><span class="line">   includelib user32.lib</span><br><span class="line">   includelib kernel32.lib</span><br><span class="line">   includelib msvcrt.lib</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">WinMain proto :DWORD,:DWORD,:DWORD,:DWORD</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">.data</span><br><span class="line">   ;g_szDll db &quot;Dll.dll&quot;,0</span><br><span class="line">   ;g_szFunc  db &quot;Add&quot;,0</span><br><span class="line"></span><br><span class="line">   g_szDll db &quot;user32.dll&quot;,0</span><br><span class="line">   g_szFunc  db &quot;MessageBoxA&quot;,0</span><br><span class="line"></span><br><span class="line">.code</span><br><span class="line"></span><br><span class="line">;参数:   句柄   导出函数名</span><br><span class="line">MyGetProcAddress proc hMod:HMODULE, lpProcName:LPCSTR</span><br><span class="line"></span><br><span class="line">    LOCAL @pDosHdr:ptr IMAGE_DOS_HEADER          ;dos头</span><br><span class="line">    LOCAL @pNTHdr:ptr IMAGE_NT_HEADERS           ;Nt头</span><br><span class="line">    LOCAL @pExpDir:ptr IMAGE_EXPORT_DIRECTORY    ;导出表</span><br><span class="line"></span><br><span class="line">    LOCAL @pAddrTbl:DWORD     ;导出地址表地址</span><br><span class="line">    LOCAL @pNameTbl:DWORD     ;导出名称表地址</span><br><span class="line">    LOCAL @pOrdTbl:DWORD      ;导出序号表地址</span><br><span class="line"></span><br><span class="line">    ;解析</span><br><span class="line">    ;dos 头</span><br><span class="line">    mov eax, hMod</span><br><span class="line">    mov @pDosHdr, eax</span><br><span class="line"></span><br><span class="line">    ;nt头</span><br><span class="line">    mov esi, @pDosHdr</span><br><span class="line">    assume esi:ptr IMAGE_DOS_HEADER</span><br><span class="line">    mov eax, hMod</span><br><span class="line">    add eax, [esi].e_lfanew</span><br><span class="line">    mov @pNTHdr, eax</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    mov esi, @pNTHdr</span><br><span class="line">    assume esi:ptr IMAGE_NT_HEADERS</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;获取导出表</span><br><span class="line">    mov esi, @pNTHdr</span><br><span class="line">    assume esi:ptr IMAGE_NT_HEADERS</span><br><span class="line"></span><br><span class="line">    mov eax, [esi].OptionalHeader.DataDirectory[0].VirtualAddress</span><br><span class="line">    add eax, hMod</span><br><span class="line">    mov @pExpDir, eax</span><br><span class="line"></span><br><span class="line">    mov esi, @pExpDir</span><br><span class="line">    assume esi:ptr IMAGE_EXPORT_DIRECTORY</span><br><span class="line"></span><br><span class="line">    ;导出函数地址表</span><br><span class="line">    mov eax, [esi].AddressOfFunctions</span><br><span class="line">    add eax, hMod</span><br><span class="line">    mov @pAddrTbl, eax</span><br><span class="line"></span><br><span class="line">    ;导出函数名称表</span><br><span class="line">    mov eax, [esi].AddressOfNames</span><br><span class="line">    add eax, hMod</span><br><span class="line">    mov @pNameTbl, eax</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;导入序号表</span><br><span class="line">    mov eax, [esi].AddressOfNameOrdinals</span><br><span class="line">    add eax, hMod</span><br><span class="line">    mov @pOrdTbl, eax</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;判断是序号还是名称  (序号是一个 word,对于 dword来说高位都是0)</span><br><span class="line">    .if lpProcName &amp; 0000ffffh</span><br><span class="line">        ;名称</span><br><span class="line">        mov ebx, @pNameTbl</span><br><span class="line">        xor ecx, ecx</span><br><span class="line">        .while ecx &lt; [esi].NumberOfNames</span><br><span class="line">            ;获取名称地址</span><br><span class="line">            mov eax, [ebx+ecx*4]</span><br><span class="line">            add eax, hMod</span><br><span class="line"></span><br><span class="line">            ;字符串比较</span><br><span class="line">            push ecx</span><br><span class="line">            invoke crt_strcmp, lpProcName, eax</span><br><span class="line">            pop ecx</span><br><span class="line">            .if eax == 0</span><br><span class="line">                ;找到了, 从导出序号表取出函数地址下标</span><br><span class="line">                mov edi, @pOrdTbl</span><br><span class="line">                movzx eax, word ptr [edi+ecx*2]</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">                ;从导入地址表，下标寻址，获取导出函数地址</span><br><span class="line">                mov ebx, @pAddrTbl</span><br><span class="line">                mov eax, [ebx+eax*4]</span><br><span class="line"></span><br><span class="line">                ;判断转发 。。。。解析函数名,递归判断</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">                ;返回地址</span><br><span class="line">                .if eax != NULL</span><br><span class="line">                    add eax, hMod</span><br><span class="line">                    ret</span><br><span class="line">                .endif</span><br><span class="line"></span><br><span class="line">            .endif</span><br><span class="line"></span><br><span class="line">            inc ecx</span><br><span class="line">        .endw</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    .else</span><br><span class="line">        ;序号</span><br><span class="line">        mov eax, lpProcName</span><br><span class="line">        sub eax, [esi].nBase ;获取索引值</span><br><span class="line"></span><br><span class="line">        ;从导入地址表，下标寻址，获取导出函数地址</span><br><span class="line">        mov ebx, @pAddrTbl</span><br><span class="line">        mov eax, [ebx+eax*4]</span><br><span class="line"></span><br><span class="line">        .if eax != NULL</span><br><span class="line">            add eax, hMod</span><br><span class="line">            ret</span><br><span class="line">        .endif</span><br><span class="line"></span><br><span class="line">    .endif</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    xor eax, eax</span><br><span class="line">    ret</span><br><span class="line"></span><br><span class="line">MyGetProcAddress endp</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">MyLoadLibary proc uses ebx ecx edx esi edi lpFileName:LPCTSTR</span><br><span class="line">     LOCAL @dwImageBase:DWORD       ;自己进程的模块基址</span><br><span class="line">    LOCAL @hFile:HANDLE            ;文件句柄</span><br><span class="line">    LOCAL @hFileMap:HANDLE         ;映射句柄</span><br><span class="line">    LOCAL @pPEBuf:LPVOID           ;映射文件的缓冲地址</span><br><span class="line">    LOCAL @pDosHdr:ptr IMAGE_DOS_HEADER      ;目标进程的dos头</span><br><span class="line">    LOCAL @pNTHdr:ptr IMAGE_NT_HEADERS       ;目标进程的NT头</span><br><span class="line">    LOCAL @pSecHdr:ptr IMAGE_SECTION_HEADER  ;目标进程的节表</span><br><span class="line">    LOCAL @dwNumOfSecs:DWORD                 ;目标进程的节表数量</span><br><span class="line">    LOCAL @pImpHdr:ptr IMAGE_IMPORT_DESCRIPTOR   ;目标进程的导入表</span><br><span class="line">    LOCAL @dwSizeOfHeaders:DWORD                 ;目标进程的选项头大小</span><br><span class="line">    LOCAL @dwOldProc:DWORD                       ;旧的内存属性</span><br><span class="line">    LOCAL @hdrZeroImp:IMAGE_IMPORT_DESCRIPTOR    ;导入表结束标志,所有项全0</span><br><span class="line">    LOCAL @hDll:HMODULE                          ;加载dll的句柄</span><br><span class="line">    LOCAL @dwOep:DWORD                           ;进程的入口地址</span><br><span class="line">    LOCAL @pReloc:ptr IMAGE_BASE_RELOCATION      ;重定位表</span><br><span class="line">    LOCAL @dwOfReloc:DWORD                       ;重定位数据块大小</span><br><span class="line">    LOCAL @dwOff:DWORD                           ;新旧的基址偏移值</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;判断导入表结束的标志清0</span><br><span class="line">    invoke RtlZeroMemory, addr @hdrZeroImp, size IMAGE_IMPORT_DESCRIPTOR</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;解析PE文件，获取表</span><br><span class="line"></span><br><span class="line">    ;打开文件</span><br><span class="line">    invoke CreateFile, lpFileName, GENERIC_READ, FILE_SHARE_READ,NULL, OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL, NULL</span><br><span class="line">    ;check ....</span><br><span class="line">    mov @hFile, eax   ;保存文件句柄</span><br><span class="line"></span><br><span class="line">    invoke CreateFileMapping, @hFile, NULL, PAGE_READONLY, 0, 0, NULL   ;创建文件映射</span><br><span class="line">    ;check</span><br><span class="line">    mov @hFileMap, eax    ;创建文件映射句柄</span><br><span class="line"></span><br><span class="line">    invoke MapViewOfFile, @hFileMap, FILE_MAP_READ, 0, 0, 0      ;将整个文件映射进内存</span><br><span class="line">    ;check</span><br><span class="line">    mov @pPEBuf, eax      ;保存映射文件内存的地址</span><br><span class="line"></span><br><span class="line">    ;解析目标进程</span><br><span class="line"></span><br><span class="line">    ;目标进程的 dos 头</span><br><span class="line">    mov eax, @pPEBuf</span><br><span class="line">    mov @pDosHdr, eax</span><br><span class="line"></span><br><span class="line">    ;目标进程的 nt头</span><br><span class="line">    mov esi, @pDosHdr</span><br><span class="line">    assume esi:ptr IMAGE_DOS_HEADER</span><br><span class="line">    mov eax, @pPEBuf</span><br><span class="line">    add eax, [esi].e_lfanew   ;获取nt头的偏移地址</span><br><span class="line">    mov @pNTHdr, eax</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    mov esi, @pNTHdr</span><br><span class="line">    assume esi:ptr IMAGE_NT_HEADERS</span><br><span class="line"></span><br><span class="line">    ;选项头信息</span><br><span class="line">    mov eax, [esi].OptionalHeader.SizeOfHeaders    ;获取选项头大小</span><br><span class="line">    mov @dwSizeOfHeaders, eax</span><br><span class="line"></span><br><span class="line">    invoke VirtualAlloc, NULL, [esi].OptionalHeader.SizeOfImage, MEM_COMMIT, PAGE_EXECUTE_READWRITE</span><br><span class="line">    mov @dwImageBase, eax</span><br><span class="line"></span><br><span class="line">    sub eax, [esi].OptionalHeader.ImageBase</span><br><span class="line">    mov @dwOff, eax ;新旧ImageBase的偏移差</span><br><span class="line"></span><br><span class="line">    ;进程的入口地址  =  进程的内存偏移地址 + 模块基址</span><br><span class="line">    mov eax, [esi].OptionalHeader.AddressOfEntryPoint</span><br><span class="line">    add eax, @dwImageBase</span><br><span class="line">    mov @dwOep, eax</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;节表  地址: 选项头地址+大小</span><br><span class="line">    movzx eax, [esi].FileHeader.NumberOfSections</span><br><span class="line">    mov @dwNumOfSecs,eax</span><br><span class="line"></span><br><span class="line">    lea ebx, [esi].OptionalHeader</span><br><span class="line"></span><br><span class="line">    ;获取选项头大小：用于定位节表位置=选项头地址+选项头大小</span><br><span class="line">    movzx eax, [esi].FileHeader.SizeOfOptionalHeader   ;把 word 转为 dword</span><br><span class="line">    add eax, ebx</span><br><span class="line">    mov @pSecHdr, eax   ;保存节表地址</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;拷贝PE头  从映射内存拷贝到 自己进程的最开始处</span><br><span class="line">    invoke crt_memcpy, @dwImageBase, @pPEBuf, @dwSizeOfHeaders</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;按照节表，拷贝节区数据</span><br><span class="line">    mov esi, @pSecHdr</span><br><span class="line">    assume esi:ptr IMAGE_SECTION_HEADER</span><br><span class="line">    xor ecx, ecx</span><br><span class="line">    .while ecx &lt; @dwNumOfSecs   ;遍历节表</span><br><span class="line">        ;目标</span><br><span class="line">        mov edi, @dwImageBase</span><br><span class="line">        add edi, [esi].VirtualAddress  ;获取节的内存地址 + 模块地址 就是内存中的绝对地址</span><br><span class="line"></span><br><span class="line">        ;源</span><br><span class="line">        mov ebx, @pPEBuf</span><br><span class="line">        add ebx, [esi].PointerToRawData  ;获取指定进程的节数据的偏移地址  映射的首地址 + 文件偏移地址</span><br><span class="line"></span><br><span class="line">        ;大小[esi].SizeOfRawData</span><br><span class="line"></span><br><span class="line">        ;拷贝  注意,很多 C 库函数 并不会 保存 ecx ,edx 环境,自己使用前记得先保存</span><br><span class="line">        push ecx</span><br><span class="line">        push edx</span><br><span class="line">        invoke crt_memcpy, edi, ebx, [esi].SizeOfRawData   ;将目标进程的节数据拷贝进自己的进程</span><br><span class="line">        pop edx</span><br><span class="line">        pop ecx</span><br><span class="line"></span><br><span class="line">        inc ecx      ;计数++</span><br><span class="line">        add esi, size IMAGE_SECTION_HEADER  ;指针移动</span><br><span class="line">    .endw</span><br><span class="line"></span><br><span class="line">    ;获取导入表  如果在前面获取导入表信息,那么就需要对内存地址和文件地址做转化比较麻烦</span><br><span class="line">                ;但是把数据拷贝到我们进程之后只需要访问内存进程就可以了</span><br><span class="line">    mov esi, @pNTHdr</span><br><span class="line">    assume esi:ptr IMAGE_NT_HEADERS</span><br><span class="line"></span><br><span class="line">    ;获取导入表地址 ,数组的第二个元素的第一个成员</span><br><span class="line">    mov eax, [esi].OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT*8].VirtualAddress</span><br><span class="line">    add eax, @dwImageBase   ;获取导入表在进程的绝对地址  内存偏移 + 模块基址</span><br><span class="line">    mov @pImpHdr, eax       ;保存导入表的地址</span><br><span class="line"></span><br><span class="line">    ;处理导入表</span><br><span class="line">    mov esi, @pImpHdr</span><br><span class="line">    assume esi:ptr IMAGE_IMPORT_DESCRIPTOR</span><br><span class="line"></span><br><span class="line">    .while TRUE     ;遍历导入表</span><br><span class="line"></span><br><span class="line">        ;判断结束，全0项结束</span><br><span class="line">        invoke crt_memcmp, esi, addr @hdrZeroImp</span><br><span class="line">        .if eax == 0</span><br><span class="line">            .break</span><br><span class="line">        .endif</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">        ;判断字段,为空则结束</span><br><span class="line">        .if [esi].Name1 == NULL || [esi].FirstThunk == NULL</span><br><span class="line">            .break</span><br><span class="line">        .endif</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">       ;加载dll</span><br><span class="line">        mov eax, [esi].Name1</span><br><span class="line">        add eax, @dwImageBase</span><br><span class="line">        push ecx</span><br><span class="line">        push edx</span><br><span class="line">        invoke LoadLibrary, eax   ;根据dll名加载 dll</span><br><span class="line">        pop edx</span><br><span class="line">        pop ecx</span><br><span class="line">        ;check              如果此时为空加说明无法找到dll</span><br><span class="line">        mov @hDll, eax      ;保存dll的模句柄</span><br><span class="line"></span><br><span class="line">        ;获取导入地址表,IAT</span><br><span class="line">        mov ebx, [esi].FirstThunk</span><br><span class="line">        add ebx, @dwImageBase</span><br><span class="line"></span><br><span class="line">        ;获取导入名称表,INT</span><br><span class="line">        mov edi, ebx</span><br><span class="line">        .if [esi].OriginalFirstThunk != NULL</span><br><span class="line">            mov edi, [esi].OriginalFirstThunk</span><br><span class="line">            add edi, @dwImageBase</span><br><span class="line">        .endif</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">        ;遍历导入名称表</span><br><span class="line">        .while dword ptr [edi] != 0</span><br><span class="line"></span><br><span class="line">            .if dword ptr [edi] &amp; 80000000h   ;判断最高位是否为1</span><br><span class="line">                ;序号导入,获取序号</span><br><span class="line">                mov edx, dword ptr [edi]</span><br><span class="line">                and edx, 0ffffh               ;获取低 word</span><br><span class="line">            .else</span><br><span class="line">                ;名称导入</span><br><span class="line">                mov edx, dword ptr [edi]</span><br><span class="line">                add edx, @dwImageBase</span><br><span class="line">                add edx, 2                  ;名称前面有2个无用字节</span><br><span class="line">            .endif</span><br><span class="line"></span><br><span class="line">            ;获取dll导入函数进程加载后地址</span><br><span class="line">            push ecx</span><br><span class="line">            push edx</span><br><span class="line">            invoke GetProcAddress, @hDll, edx</span><br><span class="line">            pop edx</span><br><span class="line">            pop ecx</span><br><span class="line">            ;check</span><br><span class="line"></span><br><span class="line">            ;把地址存入 INT 表</span><br><span class="line">            mov dword ptr [ebx], eax</span><br><span class="line"></span><br><span class="line">            add ebx, 4</span><br><span class="line">            add edi, 4</span><br><span class="line">        .endw</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">        add esi, size IMAGE_IMPORT_DESCRIPTOR</span><br><span class="line">    .endw</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;处理重定位表</span><br><span class="line">    mov esi, @pNTHdr</span><br><span class="line">    assume esi:ptr IMAGE_NT_HEADERS</span><br><span class="line"></span><br><span class="line">    ;定位重定位表</span><br><span class="line">    mov eax, [esi].OptionalHeader.DataDirectory[5 * 8].VirtualAddress</span><br><span class="line">    add eax, @dwImageBase</span><br><span class="line">    mov @pReloc, eax</span><br><span class="line"></span><br><span class="line">    mov eax, [esi].OptionalHeader.DataDirectory[5 * 8].isize</span><br><span class="line">    mov @dwOfReloc, eax</span><br><span class="line"></span><br><span class="line">    xor ecx, ecx</span><br><span class="line">    mov esi, @pReloc</span><br><span class="line">    assume esi:ptr IMAGE_BASE_RELOCATION</span><br><span class="line"></span><br><span class="line">    .while ecx &lt; @dwOfReloc</span><br><span class="line">        push ecx</span><br><span class="line"></span><br><span class="line">        ;数组首地址</span><br><span class="line">        mov ebx, esi</span><br><span class="line">        add ebx, 8</span><br><span class="line"></span><br><span class="line">        ;数组元素个数</span><br><span class="line">        mov ecx, [esi].SizeOfBlock</span><br><span class="line">        sub ecx, 8</span><br><span class="line">        shr ecx, 1    ;除以2就是右移1位</span><br><span class="line"></span><br><span class="line">        ;遍历数组</span><br><span class="line">        xor edx, edx</span><br><span class="line">        .while edx &lt; ecx</span><br><span class="line">            ;取出一项</span><br><span class="line">            movzx eax, word ptr [ebx+edx*2]</span><br><span class="line"></span><br><span class="line">            ;判断是否是有效重定位项</span><br><span class="line">            .if eax &amp; 00003000h</span><br><span class="line">                ;修正</span><br><span class="line">                and eax, 0fffh ;页偏移</span><br><span class="line">                add eax, [esi].VirtualAddress ;RVA</span><br><span class="line">                add eax, @dwImageBase;VA</span><br><span class="line"></span><br><span class="line">                mov edi, @dwOff</span><br><span class="line">                add dword ptr [eax], edi</span><br><span class="line">            .endif</span><br><span class="line"></span><br><span class="line">            inc edx</span><br><span class="line">        .endw</span><br><span class="line"></span><br><span class="line">        pop ecx</span><br><span class="line">        ;处理下一个分页</span><br><span class="line">        add ecx, [esi].SizeOfBlock</span><br><span class="line">        add esi, [esi].SizeOfBlock</span><br><span class="line">    .endw</span><br><span class="line"></span><br><span class="line">    ;调用dllmain</span><br><span class="line">    push 0</span><br><span class="line">    push DLL_PROCESS_ATTACH</span><br><span class="line">    push @dwImageBase</span><br><span class="line">    call @dwOep</span><br><span class="line"></span><br><span class="line">    mov eax, @dwImageBase</span><br><span class="line">    ret</span><br><span class="line"></span><br><span class="line">MyLoadLibary endp</span><br><span class="line"></span><br><span class="line">start:</span><br><span class="line">    invoke MyLoadLibary, offset g_szDll</span><br><span class="line">    invoke MyGetProcAddress,eax, offset g_szFunc</span><br><span class="line"></span><br><span class="line">    push MB_OK</span><br><span class="line">    push offset g_szDll</span><br><span class="line">    push offset g_szFunc</span><br><span class="line">    push NULL</span><br><span class="line">    call eax</span><br><span class="line">    invoke ExitProcess,0</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line">end start</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<p>我们的  MyLoadLibary   去调系统   GetProcAddress  会崩,什么都拿不到,因为  GetProcAddress  有检查,他会取peb的 ldr 的链表中去验证dll在不在里面,是不是一个dll,如果不是那他就不去分析导入表,如果想要系统加载信息,就要把我们的信息加到peb里面去</p>
+<p>我们可以通过这这种方式把一个 exe 或者一个dll 注入到另一个进程里面去,在另一个进程申请一块内存,把节数据拷贝进去,把导入表和重定位表处理一下</p>
+<h4 id="API模拟"><a href="#API模拟" class="headerlink" title="API模拟"></a>API模拟</h4><p>api 模拟   在对抗中一般用来加载系统dll,防止别人下api断点</p>
+<ul>
+<li><p>原理：IAT表填函数地址的时候不是填的系统DLL，自己处理，将IAT表中函数地址填自己加载的DLL导出函数地址（自己将系统DLL加载到堆内存里）</p>
+</li>
+<li><p>一般不会装载全部的DLL，而是将需要的函数做处理后装载到堆里。</p>
+</li>
+<li><p>将API模拟到堆内，堆内获取地址调用。</p>
+</li>
+<li><p>新的注入方式，远程线程调用LoadDll，加载Dll。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ol>
+<li><p>并不是所有API都能模拟。比如Kernel32 和 ntdll</p>
+</li>
+<li><ol>
+<li>优点：修导入表的时候特别难修</li>
+</ol>
+</li>
+</ol>
+<p>申请内存,拷贝数据,修复表这些行为太明显了,例如系统dll 要掉 createfile 这个 api ,他就把这块拷出来(从头到ret),申请一块内存,放在里面,再把里面信息,偏移,重定位等信息处理一下,这种还有可能看出来,更好的方法就是把数据放到节里面</p>
+<h2 id="二、TLS-表"><a href="#二、TLS-表" class="headerlink" title="二、TLS 表"></a>二、TLS 表</h2><p>当一个全局变量,所有的线程都会同时访问这个全局变量,其实就是访问同一块内存,有时我们希望所有的内存访问同一块内存,它们的值是不一样的,同一个线程里面是同一个值,不同线程里面是不同的值.</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// Project1.cpp : 此文件包含 &quot;main&quot; 函数。程序执行将在此处开始并结束。</span></span><br><span class="line"><span class="comment">//</span></span><br><span class="line"></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br><span class="line"></span><br><span class="line"><span class="type">int</span> g_n = <span class="number">99</span>;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">void</span>  <span class="title">TestFunc1</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    g_n = <span class="number">88</span>;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">void</span>  <span class="title">Thread1</span><span class="params">()</span></span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line">    <span class="built_in">TestFunc1</span>();</span><br><span class="line"></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">void</span>  <span class="title">Thread2</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    <span class="built_in">TestFunc1</span>();</span><br><span class="line">&#125;</span><br><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line">    cout &lt;&lt; <span class="string">&quot;Hello World!\n&quot;</span>;</span><br><span class="line">&#125;</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<p>例如上面代码,  线程1 Thread1  和线程   Thread2  同时运行,访问 函数 TestFunc1 ,但是里面全局变量的值是相互独立,互不影响的,系统提供了2种方式,  显式TLS  和隐式TLS</p>
+<h3 id="显式TLS-thread-local-storage"><a href="#显式TLS-thread-local-storage" class="headerlink" title="显式TLS - thread local storage"></a>显式TLS - thread local storage</h3><p>线程局部存储</p>
+<p>由四个api负责</p>
+<p>TlsAlloc：   判断数组中哪个元素可以使用，将该元素分配并保留，返回值是数组下标。<br>TlsSetValue：给数组元素赋值<br>TlsGetValue：获取数组元素的值<br>TlsFree：    释放索引<br>*Set和Get：元素值可以是4字节的值，也可以是指针。比如存结构体类型的TLS，在SetValue之前new个内存，<br>将指针存入元素；读取的是结构体指针，使用时强转。</p>
+<p>TlsAlloc 返回的索引不是无限大的,最基础的需求是64个,  说明线程多的话,索引值可能相同,相同的话也不会存到同一块内存,每个线程都是独立的,该变量的是存入到 TEB 的 E10 位置处</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image12.png" alt="TLS 表 - 显式TLS - thread local storage" title="显式TLS - thread local storage" class="">
+                <p class="image-box-title">显式TLS - thread local storage</p>
+            </div>
+
+<p>fs:[18]  保存的是teb的信息</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image13.png" alt="TLS 表 - 显式TLS - thread local storage（2）" title="显式TLS - thread local storage（2）" class="">
+                <p class="image-box-title">显式TLS - thread local storage（2）</p>
+            </div>
+
+<p>隐式TLS</p>
+<p>变量</p>
+<p>●语法：__declspec(thread) 类型 变量名 &#x3D; xx。对这些变量的访问与普通变量一样，编译器负责处理其中细节分配索引和初始化等，生成动态使用时的代码。</p>
+<p>●静态使用TLS变量需要在main之前（入口代码之前）申请数组下标并初始化元素为0。如果在main 中申请，在main之前执行代码时用到TLS变量来不及申请。所以只能记录在PE中，加载完PE立刻申请 TLS。</p>
+<p>●每开辟一条新的线程，系统都会拷贝一份TLS变量副本到该线程中。作用域限制在各个线程内部。</p>
+<p>●各个线程中TLS变量的初始值取决于申请TLS变量时赋的初始值。</p>
+<p>●静态创建的TLS变量不能用于DLL动态库中。</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;Windows.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;thread&gt;</span></span></span><br><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br><span class="line"></span><br><span class="line"><span class="type">int</span> g_n = <span class="number">99</span>;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">void</span>  <span class="title">TreadFunc</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    g_n = <span class="number">999999</span>;</span><br><span class="line">    cout &lt;&lt; g_n &lt;&lt; endl;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line">    <span class="function">thread <span class="title">t</span><span class="params">(TreadFunc)</span></span>;</span><br><span class="line">    t.<span class="built_in">join</span>();</span><br><span class="line">    cout &lt;&lt; g_n &lt;&lt; endl;</span><br><span class="line">    cout &lt;&lt; <span class="string">&quot;Hello World!\n&quot;</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image14.png" alt="TLS 表 - 显式TLS - thread local storage（3）" title="显式TLS - thread local storage（3）" class="">
+                <p class="image-box-title">显式TLS - thread local storage（3）</p>
+            </div>
+
+<p>可以看到全局变量的值被改了,那么怎么变成线程的局部变量呢    变量前面    __declspec(thread)</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;Windows.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;thread&gt;</span></span></span><br><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br><span class="line"></span><br><span class="line">__declspec(thread) <span class="type">int</span> g_n = <span class="number">99</span>;   <span class="comment">//设为线程局部函数</span></span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">void</span>  <span class="title">TreadFunc</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    g_n = <span class="number">999999</span>;</span><br><span class="line">    cout &lt;&lt; g_n &lt;&lt; endl;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line">    <span class="function">thread <span class="title">t</span><span class="params">(TreadFunc)</span></span>;</span><br><span class="line">    t.<span class="built_in">join</span>();</span><br><span class="line">    cout &lt;&lt; g_n &lt;&lt; endl;</span><br><span class="line">    cout &lt;&lt; <span class="string">&quot;Hello World!\n&quot;</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image15.png" alt="TLS 表 - 显式TLS - thread local storage（4）" title="显式TLS - thread local storage（4）" class="">
+                <p class="image-box-title">显式TLS - thread local storage（4）</p>
+            </div>
+
+<p>可以看到此时局部变量的值没有被修改</p>
+<ul>
+<li>_tls_index的值一般为 0</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image16.png" alt="TLS 表 - 显式TLS - thread local storage（5）" title="显式TLS - thread local storage（5）" class="">
+                <p class="image-box-title">显式TLS - thread local storage（5）</p>
+            </div>
+
+<p><strong>fs:[2C]</strong> 处，TEB结构体的2C处，先从2C处取首地址，然后根据index计算偏移，将3333333存储到该位置处。tls_index 发现是一个固定地址，猜测在文件中。</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image17.png" alt="TLS 表 - 显式TLS - thread local storage（6）" title="显式TLS - thread local storage（6）" class="">
+                <p class="image-box-title">显式TLS - thread local storage（6）</p>
+            </div>
+
+<h4 id="TLS-表"><a href="#TLS-表" class="headerlink" title="TLS 表"></a>TLS 表</h4><p><strong>PE头里面的 TLS 表，使用隐式TLS的时候才存在该表，数据目录第 9（下标） 项</strong></p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image18.png" alt="TLS 表 - TLS 表" title="TLS 表" class="">
+                <p class="image-box-title">TLS 表</p>
+            </div>
+
+<p>IMAGE_TLS_DIRECTORY32</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// IMAGE_TLS_DIRECTORY32：IMAGE_DIRECTORY_ENTRY_TLS ，在数据目录的[9]，24字节</span></span><br><span class="line"><span class="comment">// 隐式加载才会建此表</span></span><br><span class="line"><span class="keyword">typedef</span> <span class="keyword">struct</span> <span class="title class_">_IMAGE_TLS_DIRECTORY32</span> &#123;</span><br><span class="line"> DWORD   StartAddressOfRawData;　<span class="comment">//　TLS初始化数据的起始地址 VA，需要重定位</span></span><br><span class="line"> DWORD   EndAddressOfRawData;	 <span class="comment">//　TLS初始化数据的结束地址 VA，需要重定位</span></span><br><span class="line">    							 <span class="comment">// 1和2字段两者相减=定位放初始化值的范围</span></span><br><span class="line"> DWORD   AddressOfIndex;         <span class="comment">//　TLS 索引的位置</span></span><br><span class="line"> DWORD   AddressOfCallBacks;     <span class="comment">//　Tls回调函数的数组指针 也是 VA</span></span><br><span class="line"> DWORD   SizeOfZeroFill;　　　　 <span class="comment">//　填充0的个数</span></span><br><span class="line"> <span class="keyword">union</span> &#123;</span><br><span class="line">     DWORD Characteristics;　　　　<span class="comment">//　保留</span></span><br><span class="line">     <span class="keyword">struct</span> &#123;</span><br><span class="line">         DWORD Reserved0 : <span class="number">20</span>;</span><br><span class="line">         DWORD Alignment : <span class="number">4</span>;</span><br><span class="line">         DWORD Reserved1 : <span class="number">8</span>;</span><br><span class="line">     &#125; DUMMYSTRUCTNAME;</span><br><span class="line"> &#125; DUMMYUNIONNAME;</span><br><span class="line"></span><br><span class="line">&#125; IMAGE_TLS_DIRECTORY32;</span><br><span class="line"><span class="keyword">typedef</span> IMAGE_TLS_DIRECTORY32 * PIMAGE_TLS_DIRECTORY32;</span><br></pre></td></tr></table></figure>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image19.png" alt="TLS 表 - TLS 表（2）" title="TLS 表（2）" class="">
+                <p class="image-box-title">TLS 表（2）</p>
+            </div>
+
+<ul>
+<li><strong>StartAddressOfRawData</strong> 和 <strong>EndAddressOfRawData</strong> 决定一个范围，创建线程的时候拷贝该范围数据到TEB结构体中。</li>
+</ul>
+<h4 id="回调函数"><a href="#回调函数" class="headerlink" title="回调函数"></a>回调函数</h4><ul>
+<li>线程创建结束以及进程创建结束时调，类似DllMain。</li>
+<li>当用户选择使用自己编写的回调函数时，在应用程序初始化阶段，系统将要调用一个由用户编写的回调函数以完成相应的初始化以及其他的一些初始化工作。此调用将在程序真正开始执行到入口点之前就完成，以保证程序执行的正确性。</li>
+<li>当同步的代码量不大的时候，TLS可以提高性能，TLS是C标准。</li>
+</ul>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;Windows.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;thread&gt;</span></span></span><br><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br><span class="line"></span><br><span class="line">__declspec(thread) <span class="type">int</span> g_n = <span class="number">99</span>;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="type">void</span>  <span class="title">TreadFunc</span><span class="params">()</span> </span>&#123;</span><br><span class="line">    g_n = <span class="number">999999</span>;</span><br><span class="line">    cout &lt;&lt; g_n &lt;&lt; endl;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="function">VOID NTAPI <span class="title">TlsCallBack</span><span class="params">(</span></span></span><br><span class="line"><span class="params"><span class="function">    PVOID DllHandle,</span></span></span><br><span class="line"><span class="params"><span class="function">    DWORD Reason,</span></span></span><br><span class="line"><span class="params"><span class="function">    PVOID Reserved</span></span></span><br><span class="line"><span class="params"><span class="function">)</span></span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line">    <span class="keyword">switch</span> (Reason)	<span class="comment">// 调用原因</span></span><br><span class="line">    &#123;</span><br><span class="line">    <span class="keyword">case</span> DLL_PROCESS_ATTACH:</span><br><span class="line">        <span class="built_in">printf</span>(<span class="string">&quot;tid:%08X DLL_PROCESS_ATTACH\r\n&quot;</span>, <span class="built_in">GetCurrentThreadId</span>());</span><br><span class="line">        <span class="keyword">break</span>;</span><br><span class="line">    <span class="keyword">case</span> DLL_PROCESS_DETACH:</span><br><span class="line">        <span class="built_in">printf</span>(<span class="string">&quot;tid:%08X DLL_PROCESS_DETACH\r\n&quot;</span>, <span class="built_in">GetCurrentThreadId</span>());</span><br><span class="line">        <span class="keyword">break</span>;</span><br><span class="line">    <span class="keyword">case</span> DLL_THREAD_ATTACH:</span><br><span class="line">        <span class="built_in">printf</span>(<span class="string">&quot;tid:%08X DLL_THREAD_ATTACH\r\n&quot;</span>, <span class="built_in">GetCurrentThreadId</span>());</span><br><span class="line">        <span class="keyword">break</span>;</span><br><span class="line">    <span class="keyword">case</span> DLL_THREAD_DETACH:</span><br><span class="line">        <span class="built_in">printf</span>(<span class="string">&quot;tid:%08X DLL_THREAD_DETACH\r\n&quot;</span>, <span class="built_in">GetCurrentThreadId</span>());</span><br><span class="line">        <span class="keyword">break</span>;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br><span class="line"><span class="comment">//======== 强制生成tls表 ========</span></span><br><span class="line"><span class="meta">#<span class="keyword">pragma</span> comment(linker, <span class="string">&quot;/include:__tls_used&quot;</span>)    <span class="comment">//启用tls</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">pragma</span> data_seg(<span class="string">&quot;.CRT$XLY&quot;</span>)</span></span><br><span class="line">PIMAGE_TLS_CALLBACK callbacks[] = &#123;</span><br><span class="line">    TlsCallBack,</span><br><span class="line">    TlsCallBack,</span><br><span class="line">    TlsCallBack,</span><br><span class="line">&#125;;</span><br><span class="line"><span class="meta">#<span class="keyword">pragma</span> data_seg()</span></span><br><span class="line"></span><br><span class="line"><span class="comment">//======== 强制生成tls表 ========</span></span><br><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br><span class="line"><span class="function"></span>&#123;</span><br><span class="line">    <span class="built_in">thread</span>(TreadFunc).<span class="built_in">join</span>();</span><br><span class="line">    <span class="built_in">thread</span>(TreadFunc).<span class="built_in">join</span>();</span><br><span class="line">    cout &lt;&lt; g_n &lt;&lt; endl;</span><br><span class="line">    cout &lt;&lt; <span class="string">&quot;Hello World!\n&quot;</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li>.CRT$XLH：以$作为分割，.CRT表示启用C运行时库，XL固定，H（B-Y任意字符）</li>
+<li><strong>#pragma data_seg(“.CRT$XLY”)</strong>  申请新节，链接器安排节的时候会将节名相似的节安排到一起，并且排序的时候会按照ASCLL码排序。</li>
+</ul>
+<p>#pragma data_seg(“.CRT$XLA”)<br>#pragma data_seg(“.CRT$XLB”)<br>#pragma data_seg(“.CRT$XLC”)<br>#pragma data_seg(“.CRT$XLD”)<br>#pragma data_seg(“.CRT$XLE”)<br>内存排序顺序：ABCDE。</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image20.png" alt="TLS 表 - 回调函数" title="回调函数" class="">
+                <p class="image-box-title">回调函数</p>
+            </div>
+
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line">  __xl_a <span class="number">00401000</span></span><br><span class="line"><span class="number">00000000</span></span><br><span class="line">c0 <span class="number">22</span> <span class="number">41</span> <span class="number">00</span> c0 <span class="number">22</span> <span class="number">41</span> <span class="number">00</span> c0 <span class="number">22</span> <span class="number">41</span> <span class="number">00</span> <span class="number">00</span> <span class="number">00</span> <span class="number">00</span> <span class="number">00</span></span><br><span class="line"><span class="number">00</span> <span class="number">00</span> <span class="number">00</span> <span class="number">00</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">extern</span> <span class="type">const</span> IMAGE_TLS_DIRECTORY _tls_used =</span><br><span class="line">&#123;</span><br><span class="line">        (ULONG)(ULONG_PTR) &amp;_tls_start, <span class="comment">// start of tls data</span></span><br><span class="line">        (ULONG)(ULONG_PTR) &amp;_tls_end,   <span class="comment">// end of tls data</span></span><br><span class="line">        (ULONG)(ULONG_PTR) &amp;_tls_index, <span class="comment">// address of tls_index</span></span><br><span class="line">        (ULONG)(ULONG_PTR) <span class="number">00401004</span>, <span class="comment">// pointer to call back array</span></span><br><span class="line">        (ULONG) <span class="number">0</span>,                      <span class="comment">// size of tls zero fill</span></span><br><span class="line">        (ULONG) <span class="number">0</span>                       <span class="comment">// characteristics</span></span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+
+<h4 id="应用"><a href="#应用" class="headerlink" title="应用"></a>应用</h4><p>因为线程回调的时机很早,每次线程创建之前他就会调一下,进程启动前也会调一下,因此很早的时候被用来做反调试,是配合堆标志来做反调试的,堆在调试状态和非调试状态的初始值是不一样的,跑起来时,先在stl中申请一块堆,检查堆里面的初始值,看看是不是调试状态的初始值,如果是调试状态的初始值,说明是调试器.   PEB 里面有一个标志位,如果改值位TRUE ,每次申请堆,里面堆的初始值是调试状态的初始值,如果是FLASE,就是非调试状态的初始值, 直接改这个标志位的值是没用的,因为会影响后面一系列的标志 ,如果真想改 需要吧内核 里面的 CreateProcess  hook掉在他给标志的时候改成自己的值就可以</p>
+<h2 id="三、资源表"><a href="#三、资源表" class="headerlink" title="三、资源表"></a>三、资源表</h2><div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image21.jpeg" alt="资源表 - 资源表" title="资源表" class="">
+                <p class="image-box-title">资源表</p>
+            </div>
+
+<ul>
+<li><p>资源的管理方式采用windows资源管理器目录的管理方式，一般有三层目录。</p>
+</li>
+<li><p>根目录 结构体IMAGE_RESOURCE_DIRECTORY：描述名称资源和ID资源各自的数量，不描述文件。资源本质都是二进制数据，光标图标是图片有自己的文件格式，字符串什么的需要编译后写进文件，对话框是资源脚本，在rc里。在rc里对话框是一堆字符串，编译器解析字符串后显示出来的，操作系统可以根据文本字符串来创建对话框，但由于需要解析语法效率很低。为了提高效率使用资源编译，将文本字符串生成二进制，用结构体来描述，读资源时将对应数据强转成结构体就完事了。链接时会把res所有二进制数据插入PE文件里。</p>
+</li>
+<li><p>第一层目录描述了资源类型，一般只有目录，以RT_开头的一组宏分类。</p>
+</li>
+<li><p>第二层目录指向各类资源ID。如果是图标类型的资源，每种分辨率都会占一个ID。目录项数由资源目录的数量字段控制。</p>
+</li>
+<li><p>第三层目录再进去之后就是指向资源数据（即代码页）了，一般只会有一项。</p>
+</li>
+<li><p>在PE里为了更快的找到资源，有一些组织方式。正常情况下所有资源数据都会在.rsrc里。</p>
+</li>
+<li><p>流程：根目录 - 资源类型 - 资源ID - 资源数据。</p>
+</li>
+</ul>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">define</span> IMAGE_DIRECTORY_ENTRY_RESOURCE 2</span></span><br><span class="line"></span><br><span class="line"><span class="comment">// 根目录 - 资源目录 - 名称资源和ID资源各自的数量</span></span><br><span class="line"><span class="keyword">typedef</span> <span class="keyword">struct</span> <span class="title class_">_IMAGE_RESOURCE_DIRECTORY</span> &#123;</span><br><span class="line">DWORD Characteristics; 	<span class="comment">// 属性</span></span><br><span class="line">DWORD TimeDateStamp; 	<span class="comment">// 时间戳</span></span><br><span class="line">WORD MajorVersion; 		<span class="comment">// 主版本号</span></span><br><span class="line">WORD MinorVersion; 		<span class="comment">// 子版本号，前12字节无用</span></span><br><span class="line"></span><br><span class="line">WORD NumberOfNamedEntries; <span class="comment">// 按照名称命名的资源数量，一般都是0</span></span><br><span class="line">WORD NumberOfIdEntries; <span class="comment">// 按照ID命名的资源数量，编译器默认编译的一般都是序号</span></span><br><span class="line"><span class="comment">// IMAGE_RESOURCE_DIRECTORY_ENTRY DirectoryEntries[]; // 柔性数组，项数为上两者之和</span></span><br><span class="line">&#125; IMAGE_RESOURCE_DIRECTORY, *PIMAGE_RESOURCE_DIRECTORY;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment">// 第二层目录 - 表项，大小8字节</span></span><br><span class="line"><span class="keyword">typedef</span> <span class="keyword">struct</span> <span class="title class_">_IMAGE_RESOURCE_DIRECTORY_ENTRY</span> &#123;</span><br><span class="line"></span><br><span class="line"><span class="comment">//四个字节最高位是1那么资源的id是字符串,低31位是偏移(指向一个结构体)</span></span><br><span class="line"><span class="comment">//,如果是0 资源id是数值 ,低16位就是id值</span></span><br><span class="line"><span class="keyword">union</span> &#123;</span><br><span class="line">    <span class="keyword">struct</span> &#123; <span class="comment">// 四字节共用体，资源ID(类型)/名称</span></span><br><span class="line">        DWORD NameOffset:<span class="number">31</span>;    <span class="comment">//位段低31位</span></span><br><span class="line">        DWORD NameIsString:<span class="number">1</span>;   <span class="comment">//位段最高位</span></span><br><span class="line">        &#125; DUMMYSTRUCTNAME;</span><br><span class="line">        DWORD Name;             <span class="comment">// 最高位为1，用这个字段解析，低31位指向名称的节内偏移</span></span><br><span class="line">        WORD Id;                <span class="comment">// 最高位为0，用这个字段解析，低两位是ID</span></span><br><span class="line">    &#125; DUMMYUNIONNAME;</span><br><span class="line"></span><br><span class="line"> <span class="comment">//四个字节 最高位是1那么是个目录,低31位是偏移(指向一个目录的结构体地址)</span></span><br><span class="line"> <span class="comment">//       ,如果是0 那么是个数据,低31位是偏移(指向一个数据的结构体地址)</span></span><br><span class="line"> <span class="keyword">union</span> &#123; <span class="comment">// 资源数据/资源目录</span></span><br><span class="line">        DWORD OffsetToData; <span class="comment">// 最高位为1，是目录，低31位是新目录的相对于根目录IMAGE_RESOURC</span></span><br><span class="line">     <span class="keyword">struct</span> &#123;            <span class="comment">// 最高位为0，是数据(类似文件)，直接用IMAGE_RESOURCE_DATA_ENTRY解析</span></span><br><span class="line">        DWORD OffsetToDirectory:<span class="number">31</span>;  <span class="comment">//位段低31位</span></span><br><span class="line">        DWORD DataIsDirectory:<span class="number">1</span>;     <span class="comment">//位段最高位</span></span><br><span class="line">       &#125; DUMMYSTRUCTNAME2;</span><br><span class="line">    &#125; DUMMYUNIONNAME2;</span><br><span class="line">&#125; IMAGE_RESOURCE_DIRECTORY_ENTRY, *PIMAGE_RESOURCE_DIRECTORY_ENTRY;</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="comment">// 名称解析  -- ASCII</span></span><br><span class="line"><span class="keyword">typedef</span> <span class="keyword">struct</span> <span class="title class_">_IMAGE_RESOURCE_DIRECTORY_STRING</span> &#123;</span><br><span class="line">  WORD Length;			 <span class="comment">// 长度</span></span><br><span class="line">  CHAR NameString[ <span class="number">1</span> ]; 	<span class="comment">// ASCII字符串</span></span><br><span class="line">&#125; IMAGE_RESOURCE_DIRECTORY_STRING, *PIMAGE_RESOURCE_DIRECTORY_STRING;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 名称解析  -- UNICODE</span></span><br><span class="line"><span class="keyword">typedef</span> <span class="keyword">struct</span> <span class="title class_">_IMAGE_RESOURCE_DIR_STRING_U</span> &#123;</span><br><span class="line">  WORD Length; 			<span class="comment">// 长度</span></span><br><span class="line">  WCHAR NameString[ <span class="number">1</span> ]; <span class="comment">// UNICODE字符串</span></span><br><span class="line">&#125; IMAGE_RESOURCE_DIR_STRING_U, *PIMAGE_RESOURCE_DIR_STRING_U;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 数据项</span></span><br><span class="line"><span class="keyword">typedef</span> <span class="keyword">struct</span> <span class="title class_">_IMAGE_RESOURCE_DATA_ENTRY</span> &#123;</span><br><span class="line">  DWORD OffsetToData; <span class="comment">// 资源数据RVA，这里的OFFSET是相对资源节的偏移</span></span><br><span class="line">  DWORD Size; 		  <span class="comment">// 资源数据的长度</span></span><br><span class="line">  DWORD CodePage;     <span class="comment">// 代码页，一般是0</span></span><br><span class="line">  DWORD Reserved; 	  <span class="comment">// 保留字段</span></span><br><span class="line">&#125; IMAGE_RESOURCE_DATA_ENTRY, *PIMAGE_RESOURCE_DATA_ENTRY;</span><br></pre></td></tr></table></figure>
+
+<p>主要目的不是为了提取资源,而是在条件比较恶劣的情况下,在资源里面看看是不是塞了一些恶意的东西</p>
+<p>资源id可以以数值命名,也可以以字符串命名</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image22.png" alt="资源表 - 资源表（2）" title="资源表（2）" class="">
+                <p class="image-box-title">资源表（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image23.png" alt="资源表 - 资源表（3）" title="资源表（3）" class="">
+                <p class="image-box-title">资源表（3）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image24.png" alt="资源表 - 资源表（4）" title="资源表（4）" class="">
+                <p class="image-box-title">资源表（4）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image25.png" alt="资源表 - 资源表（5）" title="资源表（5）" class="">
+                <p class="image-box-title">资源表（5）</p>
+            </div>
+
+<p>资源类型宏</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image26.png" alt="资源表 - 资源表（6）" title="资源表（6）" class="">
+                <p class="image-box-title">资源表（6）</p>
+            </div>
+
+<p>以 类型 6  字符串为例继续解析</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image27.png" alt="资源表 - 资源表（7）" title="资源表（7）" class="">
+                <p class="image-box-title">资源表（7）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image28.png" alt="资源表 - 资源表（8）" title="资源表（8）" class="">
+                <p class="image-box-title">资源表（8）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image29.png" alt="资源表 - 资源表（9）" title="资源表（9）" class="">
+                <p class="image-box-title">资源表（9）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image30.png" alt="资源表 - 资源表（10）" title="资源表（10）" class="">
+                <p class="image-box-title">资源表（10）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image31.png" alt="资源表 - 资源表（11）" title="资源表（11）" class="">
+                <p class="image-box-title">资源表（11）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image32.png" alt="资源表 - 资源表（12）" title="资源表（12）" class="">
+                <p class="image-box-title">资源表（12）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image33.png" alt="资源表 - 资源表（13）" title="资源表（13）" class="">
+                <p class="image-box-title">资源表（13）</p>
+            </div>
+
+<p>在看一下菜单资源</p>
+<p>菜单类型是4</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image34.png" alt="资源表 - 资源表（14）" title="资源表（14）" class="">
+                <p class="image-box-title">资源表（14）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image35.png" alt="资源表 - 资源表（15）" title="资源表（15）" class="">
+                <p class="image-box-title">资源表（15）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image36.png" alt="资源表 - 资源表（16）" title="资源表（16）" class="">
+                <p class="image-box-title">资源表（16）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image37.png" alt="资源表 - 资源表（17）" title="资源表（17）" class="">
+                <p class="image-box-title">资源表（17）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image38.png" alt="资源表 - 资源表（18）" title="资源表（18）" class="">
+                <p class="image-box-title">资源表（18）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image39.png" alt="资源表 - 资源表（19）" title="资源表（19）" class="">
+                <p class="image-box-title">资源表（19）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image40.png" alt="资源表 - 资源表（20）" title="资源表（20）" class="">
+                <p class="image-box-title">资源表（20）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image41.png" alt="资源表 - 资源表（21）" title="资源表（21）" class="">
+                <p class="image-box-title">资源表（21）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image42.png" alt="资源表 - 资源表（22）" title="资源表（22）" class="">
+                <p class="image-box-title">资源表（22）</p>
+            </div>
+
+<p>二进制数据对比,可以看到是一样的</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image43.png" alt="资源表 - 资源表（23）" title="资源表（23）" class="">
+                <p class="image-box-title">资源表（23）</p>
+            </div>
+
+<p>往资源里面添加一个PE</p>
+<p>因为该类型不属于已有类型,所以添加自定义类型</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image44.png" alt="资源表 - 资源表（24）" title="资源表（24）" class="">
+                <p class="image-box-title">资源表（24）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image45.png" alt="资源表 - 资源表（25）" title="资源表（25）" class="">
+                <p class="image-box-title">资源表（25）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image46.png" alt="资源表 - 资源表（26）" title="资源表（26）" class="">
+                <p class="image-box-title">资源表（26）</p>
+            </div>
+
+<p>再用 winhex 打开 exe</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image47.png" alt="资源表 - 资源表（27）" title="资源表（27）" class="">
+                <p class="image-box-title">资源表（27）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image48.png" alt="资源表 - 资源表（28）" title="资源表（28）" class="">
+                <p class="image-box-title">资源表（28）</p>
+            </div>
+
+<p>资源类型</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image49.png" alt="资源表 - 资源表（29）" title="资源表（29）" class="">
+                <p class="image-box-title">资源表（29）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image50.png" alt="资源表 - 资源表（30）" title="资源表（30）" class="">
+                <p class="image-box-title">资源表（30）</p>
+            </div>
+
+<p>0x85 &#x3D; 133  可以从资源.h 文件中看出,id是对的</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image51.png" alt="资源表 - 资源表（31）" title="资源表（31）" class="">
+                <p class="image-box-title">资源表（31）</p>
+            </div>
+
+<p>800001a0   最高位是1 是个目录 ,偏移是  1a0      9a00+1a0&#x3D; 9ba0</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image52.png" alt="资源表 - 资源表（32）" title="资源表（32）" class="">
+                <p class="image-box-title">资源表（32）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image53.png" alt="资源表 - 资源表（33）" title="资源表（33）" class="">
+                <p class="image-box-title">资源表（33）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image54.png" alt="资源表 - 资源表（34）" title="资源表（34）" class="">
+                <p class="image-box-title">资源表（34）</p>
+            </div>
+
+<p>20c88 +  26000  &#x3D; 46c88  所以数据从  20c88  到  4c688</p>
+<p>把对应区域的数据拷贝出来保存到一个 文件里面</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image55.png" alt="资源表 - 资源表（35）" title="资源表（35）" class="">
+                <p class="image-box-title">资源表（35）</p>
+            </div>
+
+<p>对比MD5 值,可以看到文件一模一样</p>
+<h5 id="使用自定义资源"><a href="#使用自定义资源" class="headerlink" title="使用自定义资源"></a>使用自定义资源</h5><figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">HRSRC hRsrc = <span class="built_in">FindResource</span>(hInst, <span class="built_in">MAKEINTRESOURCE</span>(IDR_EXE3), <span class="built_in">TEXT</span>(<span class="string">&quot;EXE&quot;</span>));</span><br><span class="line">HGLOBAL hGlobal = <span class="built_in">LoadResource</span>(hInst, hRsrc);</span><br><span class="line">LPVOID pRes = <span class="built_in">LockResource</span>(hGlobal);    <span class="comment">//返回资源的首地址</span></span><br></pre></td></tr></table></figure>
+
+<p>提取资源文件</p>
+<p>以扫雷为例</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image56.png" alt="资源表 - 使用自定义资源" title="使用自定义资源" class="">
+                <p class="image-box-title">使用自定义资源</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image57.png" alt="资源表 - 使用自定义资源（2）" title="使用自定义资源（2）" class="">
+                <p class="image-box-title">使用自定义资源（2）</p>
+            </div>
+
+<p>4200 + 5e0 &#x3D; 47e0  ,  4200 + 60 &#x3D; 4260</p>
+<p>格式是 wav</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image58.png" alt="资源表 - 使用自定义资源（3）" title="使用自定义资源（3）" class="">
+                <p class="image-box-title">使用自定义资源（3）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image59.png" alt="资源表 - 使用自定义资源（4）" title="使用自定义资源（4）" class="">
+                <p class="image-box-title">使用自定义资源（4）</p>
+            </div>
+
+<p>4200+1d0 &#x3D; 43d0</p>
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image60.png" alt="资源表 - 使用自定义资源（5）" title="使用自定义资源（5）" class="">
+                <p class="image-box-title">使用自定义资源（5）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image61.png" alt="资源表 - 使用自定义资源（6）" title="使用自定义资源（6）" class="">
+                <p class="image-box-title">使用自定义资源（6）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/reloc-tls-rsrc/image62.png" alt="资源表 - 使用自定义资源（7）" title="使用自定义资源（7）" class="">
+                <p class="image-box-title">使用自定义资源（7）</p>
+            </div>
+
+<p>把数据拷出来复制到新文件,  以wav作为格式</p>
+
+        </div>
+
+        
+            <section class="post-copyright">
+                
+                    <p class="copyright-item">
+                        <span>Author:</span>
+                        <span>Ye HuaiCong</span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>Permalink:</span>
+                        <span><a href="https://yehuaicong.github.io/2026/11/06/PE%E9%87%8D%E5%AE%9A%E4%BD%8D%E8%A1%A8TLS%E8%A1%A8%E4%B8%8E%E8%B5%84%E6%BA%90%E8%A1%A8/">https://yehuaicong.github.io/2026/11/06/PE%E9%87%8D%E5%AE%9A%E4%BD%8D%E8%A1%A8TLS%E8%A1%A8%E4%B8%8E%E8%B5%84%E6%BA%90%E8%A1%A8/</a></span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>License:</span>
+                        <span>Copyright (c) 2019 <a target="_blank" rel="noopener" href="http://creativecommons.org/licenses/by-nc/4.0/">CC-BY-NC-4.0</a> LICENSE</span>
+                    </p>
+                
+                
+                     <p class="copyright-item">
+                         <span>Slogan:</span>
+                         <span>Do you believe in <strong>DESTINY</strong>?</span>
+                     </p>
+                
+
+            </section>
+        
+        <section class="post-tags">
+            <div>
+                <span>Tag(s):</span>
+                <span class="tag">
+                    
+                    
+                        <a href="/tags/%E4%BF%A1%E6%81%AF%E5%AE%89%E5%85%A8-%E9%80%86%E5%90%91-PE-%E9%87%8D%E5%AE%9A%E4%BD%8D%E8%A1%A8-TLS-%E8%B5%84%E6%BA%90%E8%A1%A8-%E6%95%B0%E6%8D%AE%E7%9B%AE%E5%BD%95-%E7%BA%BF%E7%A8%8B%E5%B1%80%E9%83%A8%E5%AD%98%E5%82%A8/"># 信息安全, 逆向, PE, 重定位表, TLS, 资源表, 数据目录, 线程局部存储</a>
+                    
+                        
+                </span>
+            </div>
+            <div>
+                <a href="javascript:window.history.back();">back</a>
+                <span>· </span>
+                <a href="/">home</a>
+            </div>
+        </section>
+        <section class="post-nav">
+            
+                <a class="prev" rel="prev" href="/2026/11/27/Meterpreter%E8%BF%9C%E7%A8%8B%E6%8E%A7%E5%88%B6%E4%B8%8E%E4%B8%80%E5%8F%A5%E8%AF%9D%E6%9C%A8%E9%A9%AC/">Meterpreter 远程控制与一句话木马</a>
+            
+            
+            <a class="next" rel="next" href="/2026/11/06/LoadPE%E4%B8%8E%E6%89%8B%E5%86%99%E6%9C%80%E5%B0%8FPE/">LoadPE 与手写最小 PE</a>
+            
+        </section>
+
+
+    </article>
+</div>
+
+            </div>
+            <footer id="footer" class="footer">
+    <div class="copyright">
+        <span>© Ye HuaiCong | Powered by <a href="https://hexo.io" target="_blank">Hexo</a> & <a href="https://github.com/Siricee/hexo-theme-Chic" target="_blank">Chic</a></span>
+    </div>
+</footer>
+
+    </div>
+</body>
+
+</html>

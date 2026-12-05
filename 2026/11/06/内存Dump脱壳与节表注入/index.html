@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+
+    <meta name="author" content="Ye HuaiCong">
+
+
+
+
+
+<title>内存 Dump、脱壳与节表注入 | Hexo</title>
+
+
+
+    <link rel="icon" href="/%5Cdaomei-bear.ico">
+
+
+
+
+    <!-- stylesheets list from _config.yml -->
+    
+    <link rel="stylesheet" href="/css/style.css">
+    
+
+
+
+    <!-- scripts list from _config.yml -->
+    
+    <script src="/js/script.js"></script>
+    
+    <script src="/js/tocbot.min.js"></script>
+    
+
+
+
+    
+    
+        
+    
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+    <script>
+        // this function is used to check current theme before page loaded.
+        (() => {
+            const pagebody = document.getElementsByTagName('body')[0]
+
+            function setTheme(status) {
+
+                if (status === 'dark') {
+                    window.sessionStorage.theme = 'dark'
+                    pagebody.classList.add('dark-theme');
+
+                } else if (status === 'light') {
+                    window.sessionStorage.theme = 'light'
+                    pagebody.classList.remove('dark-theme');
+                }
+            };
+
+            setTheme(window.sessionStorage.theme)
+        })();
+    </script>
+
+    <div class="wrapper">
+        <header>
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-header header-logo"><a href="/">YHC&#39;s Blog</a></div>
+            <div class="menu navbar-right">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/category">Categories</a>
+                
+                <a class="menu-item" href="/tag">Tags</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+                
+                <input id="switch_default" type="checkbox" class="switch_default">
+                <label for="switch_default" class="toggleBtn"></label>
+            </div>
+        </div>
+    </nav>
+
+    
+    <nav class="navbar-mobile" id="nav-mobile">
+        <div class="container">
+            <div class="navbar-header">
+                <div>
+                    <a href="/">YHC&#39;s Blog</a><a id="mobile-toggle-theme">·&nbsp;Light</a>
+                </div>
+                <div class="menu-toggle" onclick="mobileBtn()">
+                    <svg class="menu-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M4.5 17.27q-.213 0-.356-.145T4 16.768t.144-.356t.356-.143h15q.213 0 .356.144q.144.144.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.144T4 11.999t.144-.356t.356-.143h15q.213 0 .356.144t.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.143Q4 7.443 4 7.23t.144-.356t.356-.143h15q.213 0 .356.144T20 7.23t-.144.356t-.356.144z"/></svg>
+                    <svg class="close-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><!-- Icon from Material Symbols Light by Google - https://github.com/google/material-design-icons/blob/master/LICENSE --><path fill="currentColor" d="m12 12.708l-5.246 5.246q-.14.14-.344.15t-.364-.15t-.16-.354t.16-.354L11.292 12L6.046 6.754q-.14-.14-.15-.344t.15-.364t.354-.16t.354.16L12 11.292l5.246-5.246q.14-.14.345-.15q.203-.01.363.15t.16.354t-.16.354L12.708 12l5.246 5.246q.14.14.15.345q.01.203-.15.363t-.354.16t-.354-.16z"/></svg>
+                </div>
+            </div>
+            <div class="menu" id="mobile-menu">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/category">Categories</a>
+                
+                <a class="menu-item" href="/tag">Tags</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+            </div>
+        </div>
+    </nav>
+
+</header>
+<script>
+    var mobileBtn = function f() {
+        var toggleMenu = document.getElementsByClassName("menu-toggle")[0];
+        var mobileMenu = document.getElementById("mobile-menu");
+        if (toggleMenu.classList.contains("active")) {
+            toggleMenu.classList.remove("active")
+            mobileMenu.classList.remove("active")
+        } else {
+            toggleMenu.classList.add("active")
+            mobileMenu.classList.add("active")
+        }
+    }
+</script>
+            <div class="main">
+                <div class="container">
+    
+    
+        <div class="post-toc">
+    <div class="tocbot-list">
+    </div>
+    <div class="tocbot-list-menu">
+        <a class="tocbot-toc-expand" onclick="expand_toc()">Expand all</a>
+        <a onclick="go_top()">Back to top</a>
+        <a onclick="go_bottom()">Go to bottom</a>
+    </div>
+</div>
+
+<script>
+    var tocbot_timer;
+    var DEPTH_MAX = 6; // 为 6 时展开所有
+    var tocbot_default_config = {
+        tocSelector: '.tocbot-list',
+        contentSelector: '.post-content',
+        headingSelector: 'h1, h2, h3, h4, h5',
+        orderedList: false,
+        scrollSmooth: true,
+        onClick: extend_click,
+    };
+
+    function extend_click() {
+        clearTimeout(tocbot_timer);
+        tocbot_timer = setTimeout(function() {
+            tocbot.refresh(obj_merge(tocbot_default_config, {
+                hasInnerContainers: true
+            }));
+        }, 420); // 这个值是由 tocbot 源码里定义的 scrollSmoothDuration 得来的
+    }
+
+    document.ready(function() {
+        tocbot.init(obj_merge(tocbot_default_config, {
+            collapseDepth: 1
+        }));
+    });
+
+    function expand_toc() {
+        var b = document.querySelector('.tocbot-toc-expand');
+        var expanded = b.getAttribute('data-expanded');
+        expanded ? b.removeAttribute('data-expanded') : b.setAttribute('data-expanded', true);
+        tocbot.refresh(obj_merge(tocbot_default_config, {
+            collapseDepth: expanded ? 1 : DEPTH_MAX
+        }));
+        b.innerText = expanded ? 'Expand all' : 'Collapse all';
+    }
+
+    function go_top() {
+        window.scrollTo(0, 0);
+    }
+
+    function go_bottom() {
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function obj_merge(target, source) {
+        for (var item in source) {
+            if (source.hasOwnProperty(item)) {
+                target[item] = source[item];
+            }
+        }
+        return target;
+    }
+</script>
+    
+
+    
+    <article class="post-wrap">
+        <header class="post-header">
+            <h1 class="post-title">内存 Dump、脱壳与节表注入</h1>
+            
+                <div class="post-meta">
+                    
+                        Author: <a itemprop="author" rel="author" href="/">Ye HuaiCong</a>
+                    
+
+                    
+                        <span class="post-time">
+                        Date: <a href="#">十一月 6, 2026&nbsp;&nbsp;22:12:36</a>
+                        </span>
+                    
+                    
+                        <span class="post-category">
+                    Category:
+                            
+                                <a href="/categories/%E9%80%86%E5%90%91%E5%B7%A5%E7%A8%8B/">逆向工程</a>
+                            
+                        </span>
+                    
+                </div>
+            
+        </header>
+
+        <div class="post-content">
+            <blockquote>
+<p><strong>笔记来源</strong>：逆向课程 PE 专题笔记（day03 及 RadAsm 案例）</p>
+<p><strong>主线</strong>：dump 原理 → 手动 &#x2F; 插件 dump → 反内存 dump → 脱壳实战 → 节表注入</p>
+</blockquote>
+<h2 id="一、内存-Dump-与节表注入"><a href="#一、内存-Dump-与节表注入" class="headerlink" title="一、内存 Dump 与节表注入"></a>一、内存 Dump 与节表注入</h2><h3 id="dump"><a href="#dump" class="headerlink" title="dump"></a>dump</h3><p>我们点击运行程序进程加载时时,是把文件里面的数据映射进内存,这样进程里面的内存就拿到了各种各样的代码,数据等资源,但是如果我们反着来,就可以从进程的内存里把 exe 文件提出来,这个过程叫做dump过程</p>
+<p>dump过程在对抗里面经常用到</p>
+<hr>
+<p>第一代的壳功能比较简单，当时的加壳软件在运行时一定会在内存中还原代码。OS可以根据PE信息，将文件的数据映射到内存中，那么可以进行反操作，将解密后的内存中的代码保存到文件中，这就称为内存dump。</p>
+<p>内存dump可以跳过壳的各种复杂算法，直面原始代码。内存dump可以称为万能的脱壳方式。</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image1.jpeg" alt="内存 Dump 与节表注入 - dump" title="dump" class="">
+                <p class="image-box-title">dump</p>
+            </div>
+
+<ul>
+<li><strong>映射：按照节表的内容，将PE文件按照节表信息和节数据依次映射进入内存。</strong></li>
+<li><strong>DUMP：将内存中的数据按节表数据将目标数据拷贝出来成为一个PE.exe文件</strong></li>
+</ul>
+<p><strong>dump的先决条件</strong><strong>：在OEP处dump，此时全局变量里的值未被初始化，不会存在全局变量的访问异常。</strong></p>
+<h4 id="手动Dump"><a href="#手动Dump" class="headerlink" title="手动Dump"></a>手动Dump</h4><p><strong>描述Dump的原理，内存中需要dump的数据，PE头，节数据。</strong></p>
+<ol>
+<li><p><strong>拷贝PE文件头。</strong></p>
+</li>
+<li><ol>
+<li><strong>根据PE模块确定模块基址，在内存中找到文件头的位置，根据文件头大小将头数据dump到新文件中 。</strong></li>
+</ol>
+</li>
+<li><p><strong>dump节数据。</strong></p>
+</li>
+<li><ol>
+<li><strong>获取节的RVA（相对虚拟地址），计算出VA（内存绝对地址），根据文件大小和内存大小字段dump到新文件中。</strong></li>
+</ol>
+</li>
+<li><p><strong>依次拷贝完所有节，保存关闭。</strong></p>
+</li>
+<li><ol>
+<li><strong>文件大小 &#x3D; 0，则不需要dump，表示该节中都是未初始化的数据</strong></li>
+</ol>
+</li>
+<li><p><strong>文件大小 &gt; 内存大小，则dump文件大小的数据</strong></p>
+</li>
+<li><p><strong>文件大小  &lt; 内存大小，同样dump文件大小的数据，表示其他数据是未初始化的数据</strong></p>
+</li>
+</ol>
+<h5 id="演示"><a href="#演示" class="headerlink" title="演示"></a>演示</h5><p>可以把整个内存数据拷贝出来放到文件,但是这样数据偏移就会有问题,需要自己去修节表,还可以按照节表结构去拷贝出来,下面就是演示按节表结构拷贝</p>
+<ol>
+<li>首先用winhex打开需要dump的进程</li>
+<li>把PE头拷贝出来</li>
+<li>按照节表结构解析数据,拷贝出来</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">从内存S3处开始，拷贝S2大小的数据，到文件S1处</span><br><span class="line">typedef struct _IMAGE_SECTION_HEADER &#123;...</span><br><span class="line">  DWORD VirtualAddress;			// S3:内存地址：基于模块基址，与SectionAlignment对齐（0x1000）</span><br><span class="line">  DWORD SizeOfRawData;			// S2:文件大小，与FileAlignment对齐（0x200）</span><br><span class="line">  DWORD PointerToRawData;		// S1:文件偏移，与FileAlignment对齐（0x200）</span><br><span class="line">  ...</span><br><span class="line"> &#125;</span><br></pre></td></tr></table></figure>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image2.png" alt="内存 Dump 与节表注入 - 演示" title="演示" class="">
+                <p class="image-box-title">演示</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image3.png" alt="内存 Dump 与节表注入 - 演示（2）" title="演示（2）" class="">
+                <p class="image-box-title">演示（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image4.png" alt="内存 Dump 与节表注入 - 演示（3）" title="演示（3）" class="">
+                <p class="image-box-title">演示（3）</p>
+            </div>
+
+<p>拷贝节数据</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image5.png" alt="内存 Dump 与节表注入 - 演示（4）" title="演示（4）" class="">
+                <p class="image-box-title">演示（4）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image6.png" alt="内存 Dump 与节表注入 - 演示（5）" title="演示（5）" class="">
+                <p class="image-box-title">演示（5）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image7.png" alt="内存 Dump 与节表注入 - 演示（6）" title="演示（6）" class="">
+                <p class="image-box-title">演示（6）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image8.png" alt="内存 Dump 与节表注入 - 演示（7）" title="演示（7）" class="">
+                <p class="image-box-title">演示（7）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image9.png" alt="内存 Dump 与节表注入 - 演示（8）" title="演示（8）" class="">
+                <p class="image-box-title">演示（8）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image10.png" alt="内存 Dump 与节表注入 - 演示（9）" title="演示（9）" class="">
+                <p class="image-box-title">演示（9）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image11.png" alt="内存 Dump 与节表注入 - 演示（10）" title="演示（10）" class="">
+                <p class="image-box-title">演示（10）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image12.png" alt="内存 Dump 与节表注入 - 演示（11）" title="演示（11）" class="">
+                <p class="image-box-title">演示（11）</p>
+            </div>
+
+<p>至此数据拷贝完了,包数据保存去运行,发现功能正常,所以拷贝是成功的</p>
+<h4 id="插件Dump"><a href="#插件Dump" class="headerlink" title="插件Dump"></a>插件Dump</h4><p>一般的调试工具或者PE工具 例如x64,OD本身有dump的的功能和插件</p>
+<h5 id="OD"><a href="#OD" class="headerlink" title="OD"></a>OD</h5><div class="image-box">
+                <img src="/images/pe/dump-unpack/image13.png" alt="内存 Dump 与节表注入 - OD" title="OD" class="">
+                <p class="image-box-title">OD</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image14.png" alt="内存 Dump 与节表注入 - OD（2）" title="OD（2）" class="">
+                <p class="image-box-title">OD（2）</p>
+            </div>
+
+<h5 id="X64dbug"><a href="#X64dbug" class="headerlink" title="X64dbug"></a>X64dbug</h5><div class="image-box">
+                <img src="/images/pe/dump-unpack/image15.png" alt="内存 Dump 与节表注入 - X64dbug" title="X64dbug" class="">
+                <p class="image-box-title">X64dbug</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image16.png" alt="内存 Dump 与节表注入 - X64dbug（2）" title="X64dbug（2）" class="">
+                <p class="image-box-title">X64dbug（2）</p>
+            </div>
+
+<h4 id="Dump时机不对原理："><a href="#Dump时机不对原理：" class="headerlink" title="Dump时机不对原理："></a>Dump时机不对原理：</h4><ol>
+<li>**原因：**dump的时机不对。程序运行中,此时全局变量中的值需要做修改,不为NULL，跳过了程序的空指针检查，导致指针访问异常。</li>
+</ol>
+<p>如果程序运行起来以后，全局变量里面已经有值了，此时dump，则会将全局变量的值也dump到新文件。当dump后的文件运行时，里面有值，就越过了空检查，然而此时的的值是错误的，导致了内存访问异常。</p>
+<p>Dump有值的原因</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">LPBYTE g_p = NULL</span><br><span class="line">if g_p != NULL</span><br><span class="line">&#123;</span><br><span class="line">    g_p = new BYTE[0x1000];</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">//使用</span><br></pre></td></tr></table></figure>
+
+<p>因此 dump最好的时间就是代码还没执行的时候,即在程序的入口点,所以要找oep,可以用调试器把程序在入口点挂起,再去dump</p>
+<h4 id="反内存Dump"><a href="#反内存Dump" class="headerlink" title="反内存Dump"></a>反内存Dump</h4><h5 id="依据Dump原理"><a href="#依据Dump原理" class="headerlink" title="依据Dump原理"></a>依据Dump原理</h5><p>根据dump原理，删除或者改变PE头中用到的关键信息，或者破坏PE信息，使得dump到的新文件，windwos不支持。</p>
+<p>比如：</p>
+<ul>
+<li>修改节的内存地址，欺骗攻击者或者工具，使得dump到错误的数据</li>
+<li>修改PE中的关键数据，使得即使dump到正确的代码，也不能正确执行，比如PE镜像大小（和计算出的大小不一致,OS就有可能不承认）</li>
+<li>加载PE后抹除导入表数据。</li>
+</ul>
+<h5 id="对抗方法"><a href="#对抗方法" class="headerlink" title="对抗方法"></a>对抗方法</h5><p>直接从PE文件中Dump获取数据。</p>
+<p>导入表对抗：</p>
+<p>加壳软件分次解密：</p>
+<ul>
+<li>对抗方法：分层dump</li>
+</ul>
+<h3 id="节表注入"><a href="#节表注入" class="headerlink" title="节表注入"></a>节表注入</h3><hr>
+<p>代码注入的一种，将代码添加到现有节数据中，或则是新增一个节当中，然后修改OEP指向新增的代码处，OEP执行完成后重新跳转到Old  OEP处。</p>
+<h4 id="利用节空隙"><a href="#利用节空隙" class="headerlink" title="利用节空隙"></a>利用节空隙</h4><ol>
+<li>添加节区数据</li>
+<li>节表添加一项  ,  节表个数    NumberOfSections  + 1</li>
+<li>修改  SizeOfImage  大小  ,原大小加上节区数据对齐后的大小</li>
+</ol>
+<p>将自定义机器码直接写入PE文件内的空闲位置处。</p>
+<ul>
+<li>**缺陷：**节之间的大小，可能不够使用。且仅限用于手动做，写代码做就很麻烦。对 00 00 00 00 是否有效不好掌控。</li>
+<li>**应用举例：**CHI病毒。写PE.exe -&gt;运行程序执行流程 -&gt; jmp 到原来 OEP</li>
+</ul>
+<h5 id="注入流程："><a href="#注入流程：" class="headerlink" title="注入流程："></a>注入流程：</h5><ol>
+<li>寻找节与节之间的空隙，很多 00 00 00 00 处，手动构造机器码，注意绝对地址的使用。</li>
+</ol>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image17.png" alt="内存 Dump 与节表注入 - 注入流程" title="注入流程" class="">
+                <p class="image-box-title">注入流程</p>
+            </div>
+
+<ol>
+<li>修改OEP</li>
+<li>执行自己的流程</li>
+<li>执行完流程jmp到原来的OEP</li>
+</ol>
+<h5 id="操作演示"><a href="#操作演示" class="headerlink" title="操作演示"></a>操作演示</h5><p>把winmine 加入到我们的 PE 程序中</p>
+<ol>
+<li>首先在 winhex 中 打开2个 可执行文件</li>
+</ol>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image18.png" alt="内存 Dump 与节表注入 - 操作演示" title="操作演示" class="">
+                <p class="image-box-title">操作演示</p>
+            </div>
+
+<ol>
+<li>把winmin的所有数据拷到PE.exe 最后面</li>
+</ol>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image19.png" alt="内存 Dump 与节表注入 - 操作演示（2）" title="操作演示（2）" class="">
+                <p class="image-box-title">操作演示（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image20.png" alt="内存 Dump 与节表注入 - 操作演示（3）" title="操作演示（3）" class="">
+                <p class="image-box-title">操作演示（3）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image21.png" alt="内存 Dump 与节表注入 - 操作演示（4）" title="操作演示（4）" class="">
+                <p class="image-box-title">操作演示（4）</p>
+            </div>
+
+<ol>
+<li>增加一个节</li>
+</ol>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image22.png" alt="内存 Dump 与节表注入 - 操作演示（5）" title="操作演示（5）" class="">
+                <p class="image-box-title">操作演示（5）</p>
+            </div>
+
+<ol>
+<li>修改内存总大小和节数量</li>
+</ol>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image23.png" alt="内存 Dump 与节表注入 - 操作演示（6）" title="操作演示（6）" class="">
+                <p class="image-box-title">操作演示（6）</p>
+            </div>
+
+<p>用OD打开程序,可以看到扫雷数据成功写入了我们程序中</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image24.png" alt="内存 Dump 与节表注入 - 操作演示（7）" title="操作演示（7）" class="">
+                <p class="image-box-title">操作演示（7）</p>
+            </div>
+
+<p>注意:像这种节表后面有数据的是没有办法使用添加节的</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image25.png" alt="内存 Dump 与节表注入 - 操作演示（8）" title="操作演示（8）" class="">
+                <p class="image-box-title">操作演示（8）</p>
+            </div>
+
+<h4 id="新增一个节"><a href="#新增一个节" class="headerlink" title="新增一个节"></a>新增一个节</h4><ul>
+<li><p>新增一个节，将数据放到最后。</p>
+</li>
+<li><p>优点：数据有多大，就放多大。</p>
+</li>
+<li><p>缺陷：对于有的程序，当节表后面没有空隙，即有附加数据,直接跟了数据的程序不适用</p>
+</li>
+<li><p>影响的字段：</p>
+</li>
+<li><p><strong>IMAGE_FILE_HEADER</strong></p>
+</li>
+<li><p><strong>NumberOfSections</strong> 节的个数</p>
+</li>
+<li><p><strong>IMAGE_OPTIONAL_HEADER</strong></p>
+</li>
+<li><p><strong>OEP</strong></p>
+</li>
+<li><p><strong>SizeOfImage：在内存中所占内存的大小</strong></p>
+</li>
+<li><p><strong>SIzeOfHeaders：PE文件格式总大小。如果节表够多，一般不小于400h</strong></p>
+</li>
+</ul>
+<p><strong>步骤：</strong></p>
+<ol>
+<li><p><strong>IMAGE_FILE_HEADER 中的NumberOfSections 增加1</strong></p>
+</li>
+<li><p><strong>节表中增加一项</strong></p>
+</li>
+<li><p><strong>PE中添加节数据，数据必须跟文件对齐值对齐。</strong></p>
+</li>
+<li><p><strong>修改IMAGE_OPTIONAL_HEADER 中的SizeOfImage 和 AddressOfEntryPoint</strong></p>
+</li>
+<li><p>增加节，很明显，我们首先要该的是节的个数，并将新的节的属性增加到IMAGE_SECTION_HEADER的后面</p>
+</li>
+<li><ol>
+<li>这里会遇到一个问题，通过修改，PE的头部大小可能不支持我们增加一个节，这时需要我们先插入一个文件对齐值大小的控件，再将节数据写入文件</li>
+</ol>
+</li>
+<li><p>这时就会增加文件头部大小，我们需要对PE的数据进行修正，包括头部大小以及所有节的文件地址，所有节的文件地址+文件对齐值</p>
+</li>
+<li><p>增加节的内容，即注入代码，需要注意的是，增加的文件内容也是需要文件对齐的，不足补0</p>
+</li>
+<li><p>修改镜像大小，由于这里我们是新加的节，OS在映射到内存时，必然会从一个新的内存页开始，所以镜像大小必然要变大</p>
+</li>
+<li><p>要使注入的代码能够运行，就要修改entry point</p>
+</li>
+</ol>
+<p><strong>不适用以下情况：节表和节数据之间没有空隙</strong></p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image26.png" alt="内存 Dump 与节表注入 - 新增一个节" title="新增一个节" class="">
+                <p class="image-box-title">新增一个节</p>
+            </div>
+
+<h4 id="扩展最后一个节"><a href="#扩展最后一个节" class="headerlink" title="扩展最后一个节"></a>扩展最后一个节</h4><p>思路是直接将注入的代码当作最后一个节的内容，需要修改的地方首先能想到的就是节数组中最后一个节的文件大小，以及内存大小。</p>
+<p>比较隐秘的坑，由于原PE文件，节的大小是按照文件对齐值来设置的，现在新增了数据，新增的数据要以文件对齐值的大小为单位。如新增的数据超过内存对齐值，我们就要相应的修改PE镜像大小。</p>
+<p>**缺陷：**这种方式最方便，但是修改的代码很大，稳定性很差。必须是最后一个,前面不可以</p>
+<h5 id="步骤："><a href="#步骤：" class="headerlink" title="步骤："></a>步骤：</h5><ol>
+<li>添加节数据</li>
+<li>修改节表最后一项,拓展文件大小和内存大小 IMAGE_OPTIONAL_HEADER 中 的SizeOfImage 和   AddressOfEntryPoint</li>
+<li>修改 SizeOfImage</li>
+</ol>
+<h5 id="操作演示-1"><a href="#操作演示-1" class="headerlink" title="操作演示"></a>操作演示</h5><p>把winmine 加入到我们的 PE 程序中</p>
+<ol>
+<li>首先在 winhex 中 打开2个 可执行文件</li>
+</ol>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image27.png" alt="内存 Dump 与节表注入 - 操作演示（9）" title="操作演示（9）" class="">
+                <p class="image-box-title">操作演示（9）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image28.png" alt="内存 Dump 与节表注入 - 操作演示（10）" title="操作演示（10）" class="">
+                <p class="image-box-title">操作演示（10）</p>
+            </div>
+
+<ol>
+<li>把winmine数据拷贝到 pe.exe</li>
+</ol>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image29.png" alt="内存 Dump 与节表注入 - 操作演示（11）" title="操作演示（11）" class="">
+                <p class="image-box-title">操作演示（11）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image30.png" alt="内存 Dump 与节表注入 - 操作演示（12）" title="操作演示（12）" class="">
+                <p class="image-box-title">操作演示（12）</p>
+            </div>
+
+<ol>
+<li>修改节表最后一项</li>
+</ol>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image31.png" alt="内存 Dump 与节表注入 - 操作演示（13）" title="操作演示（13）" class="">
+                <p class="image-box-title">操作演示（13）</p>
+            </div>
+
+<ol>
+<li>修改 SizeOfImage</li>
+</ol>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image32.png" alt="内存 Dump 与节表注入 - 操作演示（14）" title="操作演示（14）" class="">
+                <p class="image-box-title">操作演示（14）</p>
+            </div>
+
+<p>在通过OD去看,发现winmain数据已经 写入 PE</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image33.png" alt="内存 Dump 与节表注入 - 操作演示（15）" title="操作演示（15）" class="">
+                <p class="image-box-title">操作演示（15）</p>
+            </div>
+
+<p>注意</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image34.png" alt="内存 Dump 与节表注入 - 操作演示（16）" title="操作演示（16）" class="">
+                <p class="image-box-title">操作演示（16）</p>
+            </div>
+
+<h4 id="使用空节"><a href="#使用空节" class="headerlink" title="使用空节"></a>使用空节</h4><h2 id="二、RadAsm-的-bug-与脱壳实战"><a href="#二、RadAsm-的-bug-与脱壳实战" class="headerlink" title="二、RadAsm 的 bug 与脱壳实战"></a>二、RadAsm 的 bug 与脱壳实战</h2><p>RadAsm的bug</p>
+<p>创建程序</p>
+<p>1、创建程序1：C++工程：</p>
+<p>●项目选项：控制台”hello，World”程序，不使用预编译头</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image35.png" alt="RadAsm 的 bug 与脱壳实战 - RadAsm 的 bug 与脱壳实战" title="RadAsm 的 bug 与脱壳实战" class="">
+                <p class="image-box-title">RadAsm 的 bug 与脱壳实战</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image36.png" alt="RadAsm 的 bug 与脱壳实战 - RadAsm 的 bug 与脱壳实战（2）" title="RadAsm 的 bug 与脱壳实战（2）" class="">
+                <p class="image-box-title">RadAsm 的 bug 与脱壳实战（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image37.png" alt="RadAsm 的 bug 与脱壳实战 - RadAsm 的 bug 与脱壳实战（3）" title="RadAsm 的 bug 与脱壳实战（3）" class="">
+                <p class="image-box-title">RadAsm 的 bug 与脱壳实战（3）</p>
+            </div>
+
+<p>2、创建程序2：汇编工程：</p>
+<p>●radasm工程选项：控制台</p>
+<p>●将程序1中的obj拷贝至本工程中并添加至工程连接选项，用程序2调用程序1中的TestFunc函数</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image38.png" alt="RadAsm 的 bug 与脱壳实战 - RadAsm 的 bug 与脱壳实战（4）" title="RadAsm 的 bug 与脱壳实战（4）" class="">
+                <p class="image-box-title">RadAsm 的 bug 与脱壳实战（4）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image39.png" alt="RadAsm 的 bug 与脱壳实战 - RadAsm 的 bug 与脱壳实战（5）" title="RadAsm 的 bug 与脱壳实战（5）" class="">
+                <p class="image-box-title">RadAsm 的 bug 与脱壳实战（5）</p>
+            </div>
+
+<p>获取并解决BUG</p>
+<p>1.非预期BUG：提示缺少lib，”LIBCD.LIB”、”OLDNAMES.lib”。</p>
+<p>●解决办法：从VC库中获取并拷贝过来。</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image40.png" alt="RadAsm 的 bug 与脱壳实战 - RadAsm 的 bug 与脱壳实战（6）" title="RadAsm 的 bug 与脱壳实战（6）" class="">
+                <p class="image-box-title">RadAsm 的 bug 与脱壳实战（6）</p>
+            </div>
+
+<p>2.预期BUG1：LIBCD.lib BUG：LNK2001：无法处理的外部符号 _main。</p>
+<p>●原因：虽然汇编当中未使用此库，但是在C++程序中使用到了C库PI”printf”。而程序2汇编没有main函数，所以就会在连接时报预期BUG。</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image41.png" alt="RadAsm 的 bug 与脱壳实战 - RadAsm 的 bug 与脱壳实战（7）" title="RadAsm 的 bug 与脱壳实战（7）" class="">
+                <p class="image-box-title">RadAsm 的 bug 与脱壳实战（7）</p>
+            </div>
+
+<p>●解决方案：增加”main”，即把汇编程序的入口标号替换为main。</p>
+<p>●效果：报错消失，但程序依然报其他错误。</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image42.png" alt="RadAsm 的 bug 与脱壳实战 - RadAsm 的 bug 与脱壳实战（8）" title="RadAsm 的 bug 与脱壳实战（8）" class="">
+                <p class="image-box-title">RadAsm 的 bug 与脱壳实战（8）</p>
+            </div>
+
+<p>3.预期BUG2：指定函数未定义</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image43.png" alt="RadAsm 的 bug 与脱壳实战 - RadAsm 的 bug 与脱壳实战（9）" title="RadAsm 的 bug 与脱壳实战（9）" class="">
+                <p class="image-box-title">RadAsm 的 bug 与脱壳实战（9）</p>
+            </div>
+
+<p>●BUG探究：查找GetEnvironmentStrings函数定义（kernel32.lib），将lib包含后仍出现指定BUG。</p>
+<p>●BUG再探究：从kernel32.lib中查询报错API，发现对应接口不分A&#x2F;W，而是将GetEnvironmentStrings作为定义，GetEnvironmentStringA作为宏，违反了我们过往对于微软命名风格的认知习惯。所以造成了预期bug2。</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image44.png" alt="RadAsm 的 bug 与脱壳实战 - RadAsm 的 bug 与脱壳实战（10）" title="RadAsm 的 bug 与脱壳实战（10）" class="">
+                <p class="image-box-title">RadAsm 的 bug 与脱壳实战（10）</p>
+            </div>
+
+<p>**●**解决方案</p>
+<p>○（1）手动修改radasm的kernel32.inc文件；</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image45.png" alt="RadAsm 的 bug 与脱壳实战 - RadAsm 的 bug 与脱壳实战（11）" title="RadAsm 的 bug 与脱壳实战（11）" class="">
+                <p class="image-box-title">RadAsm 的 bug 与脱壳实战（11）</p>
+            </div>
+
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">修改前：</span><br><span class="line">GetDriveTypeW PROTO :DWORD</span><br><span class="line">GetEnvironmentStringsA PROTO</span><br><span class="line">GetEnvironmentStrings equ &lt;GetEnvironmentStringsA&gt;</span><br><span class="line"></span><br><span class="line">修改后：</span><br><span class="line">GetDriveTypeW PROTO :DWORD</span><br><span class="line">GetEnvironmentStrings PROTO</span><br><span class="line">GetEnvironmentStringsA equ &lt;GetEnvironmentStrings&gt;</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li>**（2）**重新生成LIB的工具路径：..\RadASM\masm32\tools\inc2l\inc2l.exe</li>
+<li>**（3）**将两者拷贝出来并cmd命令：inc2l.exe       kernel32.inc。</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image46.png" alt="RadAsm 的 bug 与脱壳实战 - RadAsm 的 bug 与脱壳实战（12）" title="RadAsm 的 bug 与脱壳实战（12）" class="">
+                <p class="image-box-title">RadAsm 的 bug 与脱壳实战（12）</p>
+            </div>
+<ul>
+<li>**（4）**此时目录下未见新生成lib，研究一下inc2l.exe</li>
+</ul>
+<h3 id="分析程序：inc2l-exe"><a href="#分析程序：inc2l-exe" class="headerlink" title="分析程序：inc2l.exe"></a>分析程序：inc2l.exe</h3><h4 id="1-OD调试-引入壳"><a href="#1-OD调试-引入壳" class="headerlink" title="1.OD调试 引入壳"></a>1.OD调试 引入壳</h4><div class="image-box">
+                <img src="/images/pe/dump-unpack/image47.png" alt="RadAsm 的 bug 与脱壳实战 - 1.OD调试 引入壳" title="1.OD调试 引入壳" class="">
+                <p class="image-box-title">1.OD调试 引入壳</p>
+            </div>
+
+<p>此时点击否就可以</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image48.png" alt="RadAsm 的 bug 与脱壳实战 - 1.OD调试 引入壳（2）" title="1.OD调试 引入壳（2）" class="">
+                <p class="image-box-title">1.OD调试 引入壳（2）</p>
+            </div>
+
+<ul>
+<li><p>可以看到,汇编代码十分诡异,怀疑是加了壳,我们现在的代码不是程序真正的入口点,而是壳的代码</p>
+</li>
+<li><p>**壳的作用：**对PE的保护。</p>
+</li>
+<li><p>**壳的原理：**在执行真正的PE前，壳会先跑一段对PE进行处理的壳代码</p>
+</li>
+<li><p>**脱壳流程：**1.查壳；2.有壳就去找OEP；3.dump进程</p>
+</li>
+<li><p>**通杀pushad技巧（压缩壳和部分加密壳）：**ESP定律。</p>
+</li>
+</ul>
+<h4 id="2-ESP定律"><a href="#2-ESP定律" class="headerlink" title="2.ESP定律"></a>2.ESP定律</h4><ul>
+<li>所谓ESP定律就是利用了pushad的设计原理，在一开始的时候，去栈上数据进行硬件读处理，当壳执行完毕要恢复PE前，即可快速锁定OEP定位。</li>
+</ul>
+<h4 id="3-OD分析定位OEP"><a href="#3-OD分析定位OEP" class="headerlink" title="3.OD分析定位OEP"></a>3.OD分析定位OEP</h4><ul>
+<li>（1）F8单步过pushad入栈，跟踪ESP，以DWORD类型，下硬件访问断点至第二组或第三组（王老师经验）。</li>
+</ul>
+<p>esp 右键,数据窗口中跟随</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image49.png" alt="RadAsm 的 bug 与脱壳实战 - 3.OD分析定位OEP" title="3.OD分析定位OEP" class="">
+                <p class="image-box-title">3.OD分析定位OEP</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image50.png" alt="RadAsm 的 bug 与脱壳实战 - 3.OD分析定位OEP（2）" title="3.OD分析定位OEP（2）" class="">
+                <p class="image-box-title">3.OD分析定位OEP（2）</p>
+            </div>
+
+<p>F9</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image51.png" alt="RadAsm 的 bug 与脱壳实战 - 3.OD分析定位OEP（3）" title="3.OD分析定位OEP（3）" class="">
+                <p class="image-box-title">3.OD分析定位OEP（3）</p>
+            </div>
+
+<p>F8   入口点</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image52.png" alt="RadAsm 的 bug 与脱壳实战 - 3.OD分析定位OEP（4）" title="3.OD分析定位OEP（4）" class="">
+                <p class="image-box-title">3.OD分析定位OEP（4）</p>
+            </div>
+
+<h3 id="脱壳"><a href="#脱壳" class="headerlink" title="脱壳"></a>脱壳</h3><h4 id="OllyDump"><a href="#OllyDump" class="headerlink" title="OllyDump"></a>OllyDump</h4><ul>
+<li><p>1.设置：插件 → OllyDump （）→ 脱壳在当前调试的进程 （Dump process）</p>
+</li>
+<li><p>此处幺蛾子：自版本的OD只有OllyDumpEx插件，无法同步以下操作，需要使用radasm自带的OD。</p>
+</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image53.png" alt="RadAsm 的 bug 与脱壳实战 - OllyDump" title="OllyDump" class="">
+                <p class="image-box-title">OllyDump</p>
+            </div>
+<ul>
+<li>2.选项：将EIP设为OEP，并确认转储为xxx_dump.exe。</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image54.png" alt="RadAsm 的 bug 与脱壳实战 - OllyDump（2）" title="OllyDump（2）" class="">
+                <p class="image-box-title">OllyDump（2）</p>
+            </div>
+<ul>
+<li>用cff查看,发现导入表错误</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image55.png" alt="RadAsm 的 bug 与脱壳实战 - OllyDump（3）" title="OllyDump（3）" class="">
+                <p class="image-box-title">OllyDump（3）</p>
+            </div>
+<ul>
+<li>3.OD调试xxx_dump.exe，发现程序无法运行。单步调试找到崩溃处，右键”长型→地址”。</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image56.png" alt="RadAsm 的 bug 与脱壳实战 - OllyDump（4）" title="OllyDump（4）" class="">
+                <p class="image-box-title">OllyDump（4）</p>
+            </div>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image57.png" alt="RadAsm 的 bug 与脱壳实战 - OllyDump（5）" title="OllyDump（5）" class="">
+                <p class="image-box-title">OllyDump（5）</p>
+            </div>
+<ul>
+<li>4.思考原因：发现是导入表缺少了IAT，可能是由于dump后数据格式会错位，导致插件无法正确读取进行转储。。</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image58.png" alt="RadAsm 的 bug 与脱壳实战 - OllyDump（6）" title="OllyDump（6）" class="">
+                <p class="image-box-title">OllyDump（6）</p>
+            </div>
+
+<h4 id="x32dbg"><a href="#x32dbg" class="headerlink" title="x32dbg"></a>x32dbg</h4><p>解决办法：使用x32dbg重建导入表。</p>
+<ul>
+<li>（1）定位指令于OEF处，并于此行设置硬件断点。这里的代码即将被改,所以下cc断点不行</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image59.png" alt="RadAsm 的 bug 与脱壳实战 - x32dbg" title="x32dbg" class="">
+                <p class="image-box-title">x32dbg</p>
+            </div>
+
+<p>可以看到代码被改了</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image60.png" alt="RadAsm 的 bug 与脱壳实战 - x32dbg（2）" title="x32dbg（2）" class="">
+                <p class="image-box-title">x32dbg（2）</p>
+            </div>
+
+<ul>
+<li>设置在内存窗口中转到→常数，并将内存窗口区设置为地址。</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image61.png" alt="RadAsm 的 bug 与脱壳实战 - x32dbg（3）" title="x32dbg（3）" class="">
+                <p class="image-box-title">x32dbg（3）</p>
+            </div>
+<ul>
+<li>插件 → Scylla处理 → 自动搜索 → 获取导入 → Fix Dump 修复转储至原dump程序（生成xxx_dump_SCY.exe）。</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image62.png" alt="RadAsm 的 bug 与脱壳实战 - x32dbg（4）" title="x32dbg（4）" class="">
+                <p class="image-box-title">x32dbg（4）</p>
+            </div>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image63.png" alt="RadAsm 的 bug 与脱壳实战 - x32dbg（5）" title="x32dbg（5）" class="">
+                <p class="image-box-title">x32dbg（5）</p>
+            </div>
+<ul>
+<li>在用cff查看   此时查看IA表已经导入成功。</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image64.png" alt="RadAsm 的 bug 与脱壳实战 - x32dbg（6）" title="x32dbg（6）" class="">
+                <p class="image-box-title">x32dbg（6）</p>
+            </div>
+
+<h4 id="ImportREC"><a href="#ImportREC" class="headerlink" title="ImportREC"></a>ImportREC</h4><p>一般32位程序在32位系统中修复</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image65.png" alt="RadAsm 的 bug 与脱壳实战 - ImportREC" title="ImportREC" class="">
+                <p class="image-box-title">ImportREC</p>
+            </div>
+
+<h3 id="修复inc2l-exe"><a href="#修复inc2l-exe" class="headerlink" title="修复inc2l.exe"></a>修复inc2l.exe</h3><p>inc2l.exe里面编译和链接用的绝对路径,换成相对路径就可以了,还有改字符串对应长度</p>
+<p>修改编译选项</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image66.png" alt="RadAsm 的 bug 与脱壳实战 - 修复inc2l.exe" title="修复inc2l.exe" class="">
+                <p class="image-box-title">修复inc2l.exe</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image67.png" alt="RadAsm 的 bug 与脱壳实战 - 修复inc2l.exe（2）" title="修复inc2l.exe（2）" class="">
+                <p class="image-box-title">修复inc2l.exe（2）</p>
+            </div>
+
+<p>修改链接选项</p>
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image68.png" alt="RadAsm 的 bug 与脱壳实战 - 修复inc2l.exe（3）" title="修复inc2l.exe（3）" class="">
+                <p class="image-box-title">修复inc2l.exe（3）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/dump-unpack/image69.png" alt="RadAsm 的 bug 与脱壳实战 - 修复inc2l.exe（4）" title="修复inc2l.exe（4）" class="">
+                <p class="image-box-title">修复inc2l.exe（4）</p>
+            </div>
+
+
+        </div>
+
+        
+            <section class="post-copyright">
+                
+                    <p class="copyright-item">
+                        <span>Author:</span>
+                        <span>Ye HuaiCong</span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>Permalink:</span>
+                        <span><a href="https://yehuaicong.github.io/2026/11/06/%E5%86%85%E5%AD%98Dump%E8%84%B1%E5%A3%B3%E4%B8%8E%E8%8A%82%E8%A1%A8%E6%B3%A8%E5%85%A5/">https://yehuaicong.github.io/2026/11/06/%E5%86%85%E5%AD%98Dump%E8%84%B1%E5%A3%B3%E4%B8%8E%E8%8A%82%E8%A1%A8%E6%B3%A8%E5%85%A5/</a></span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>License:</span>
+                        <span>Copyright (c) 2019 <a target="_blank" rel="noopener" href="http://creativecommons.org/licenses/by-nc/4.0/">CC-BY-NC-4.0</a> LICENSE</span>
+                    </p>
+                
+                
+                     <p class="copyright-item">
+                         <span>Slogan:</span>
+                         <span>Do you believe in <strong>DESTINY</strong>?</span>
+                     </p>
+                
+
+            </section>
+        
+        <section class="post-tags">
+            <div>
+                <span>Tag(s):</span>
+                <span class="tag">
+                    
+                    
+                        <a href="/tags/%E4%BF%A1%E6%81%AF%E5%AE%89%E5%85%A8-%E9%80%86%E5%90%91-PE-%E5%86%85%E5%AD%98Dump-%E8%84%B1%E5%A3%B3-%E8%8A%82%E8%A1%A8%E6%B3%A8%E5%85%A5-OllyDump-ImportREC-ESP%E5%AE%9A%E5%BE%8B-OEP/"># 信息安全, 逆向, PE, 内存Dump, 脱壳, 节表注入, OllyDump, ImportREC, ESP定律, OEP</a>
+                    
+                        
+                </span>
+            </div>
+            <div>
+                <a href="javascript:window.history.back();">back</a>
+                <span>· </span>
+                <a href="/">home</a>
+            </div>
+        </section>
+        <section class="post-nav">
+            
+                <a class="prev" rel="prev" href="/2026/11/06/PE%E5%AF%BC%E5%85%A5%E8%A1%A8%E4%B8%8E%E5%AF%BC%E5%87%BA%E8%A1%A8/">PE 导入表与导出表</a>
+            
+            
+            <a class="next" rel="next" href="/2026/11/06/PE%E7%BB%93%E6%9E%84%E8%AF%A6%E8%A7%A3-DOS%E5%A4%B4NT%E5%A4%B4%E9%80%89%E9%A1%B9%E5%A4%B4%E4%B8%8E%E8%8A%82%E8%A1%A8/">PE 结构详解：DOS 头、NT 头、选项头与节表</a>
+            
+        </section>
+
+
+    </article>
+</div>
+
+            </div>
+            <footer id="footer" class="footer">
+    <div class="copyright">
+        <span>© Ye HuaiCong | Powered by <a href="https://hexo.io" target="_blank">Hexo</a> & <a href="https://github.com/Siricee/hexo-theme-Chic" target="_blank">Chic</a></span>
+    </div>
+</footer>
+
+    </div>
+</body>
+
+</html>

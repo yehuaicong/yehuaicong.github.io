@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+
+    <meta name="author" content="Ye HuaiCong">
+
+
+
+
+
+<title>PE 导入表与导出表 | Hexo</title>
+
+
+
+    <link rel="icon" href="/%5Cdaomei-bear.ico">
+
+
+
+
+    <!-- stylesheets list from _config.yml -->
+    
+    <link rel="stylesheet" href="/css/style.css">
+    
+
+
+
+    <!-- scripts list from _config.yml -->
+    
+    <script src="/js/script.js"></script>
+    
+    <script src="/js/tocbot.min.js"></script>
+    
+
+
+
+    
+    
+        
+    
+
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+<body>
+    <script>
+        // this function is used to check current theme before page loaded.
+        (() => {
+            const pagebody = document.getElementsByTagName('body')[0]
+
+            function setTheme(status) {
+
+                if (status === 'dark') {
+                    window.sessionStorage.theme = 'dark'
+                    pagebody.classList.add('dark-theme');
+
+                } else if (status === 'light') {
+                    window.sessionStorage.theme = 'light'
+                    pagebody.classList.remove('dark-theme');
+                }
+            };
+
+            setTheme(window.sessionStorage.theme)
+        })();
+    </script>
+
+    <div class="wrapper">
+        <header>
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-header header-logo"><a href="/">YHC&#39;s Blog</a></div>
+            <div class="menu navbar-right">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/category">Categories</a>
+                
+                <a class="menu-item" href="/tag">Tags</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+                
+                <input id="switch_default" type="checkbox" class="switch_default">
+                <label for="switch_default" class="toggleBtn"></label>
+            </div>
+        </div>
+    </nav>
+
+    
+    <nav class="navbar-mobile" id="nav-mobile">
+        <div class="container">
+            <div class="navbar-header">
+                <div>
+                    <a href="/">YHC&#39;s Blog</a><a id="mobile-toggle-theme">·&nbsp;Light</a>
+                </div>
+                <div class="menu-toggle" onclick="mobileBtn()">
+                    <svg class="menu-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M4.5 17.27q-.213 0-.356-.145T4 16.768t.144-.356t.356-.143h15q.213 0 .356.144q.144.144.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.144T4 11.999t.144-.356t.356-.143h15q.213 0 .356.144t.144.357t-.144.356t-.356.143zm0-4.77q-.213 0-.356-.143Q4 7.443 4 7.23t.144-.356t.356-.143h15q.213 0 .356.144T20 7.23t-.144.356t-.356.144z"/></svg>
+                    <svg class="close-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><!-- Icon from Material Symbols Light by Google - https://github.com/google/material-design-icons/blob/master/LICENSE --><path fill="currentColor" d="m12 12.708l-5.246 5.246q-.14.14-.344.15t-.364-.15t-.16-.354t.16-.354L11.292 12L6.046 6.754q-.14-.14-.15-.344t.15-.364t.354-.16t.354.16L12 11.292l5.246-5.246q.14-.14.345-.15q.203-.01.363.15t.16.354t-.16.354L12.708 12l5.246 5.246q.14.14.15.345q.01.203-.15.363t-.354.16t-.354-.16z"/></svg>
+                </div>
+            </div>
+            <div class="menu" id="mobile-menu">
+                
+                <a class="menu-item" href="/archives">Posts</a>
+                
+                <a class="menu-item" href="/category">Categories</a>
+                
+                <a class="menu-item" href="/tag">Tags</a>
+                
+                <a class="menu-item" href="/about">About</a>
+                
+            </div>
+        </div>
+    </nav>
+
+</header>
+<script>
+    var mobileBtn = function f() {
+        var toggleMenu = document.getElementsByClassName("menu-toggle")[0];
+        var mobileMenu = document.getElementById("mobile-menu");
+        if (toggleMenu.classList.contains("active")) {
+            toggleMenu.classList.remove("active")
+            mobileMenu.classList.remove("active")
+        } else {
+            toggleMenu.classList.add("active")
+            mobileMenu.classList.add("active")
+        }
+    }
+</script>
+            <div class="main">
+                <div class="container">
+    
+    
+        <div class="post-toc">
+    <div class="tocbot-list">
+    </div>
+    <div class="tocbot-list-menu">
+        <a class="tocbot-toc-expand" onclick="expand_toc()">Expand all</a>
+        <a onclick="go_top()">Back to top</a>
+        <a onclick="go_bottom()">Go to bottom</a>
+    </div>
+</div>
+
+<script>
+    var tocbot_timer;
+    var DEPTH_MAX = 6; // 为 6 时展开所有
+    var tocbot_default_config = {
+        tocSelector: '.tocbot-list',
+        contentSelector: '.post-content',
+        headingSelector: 'h1, h2, h3, h4, h5',
+        orderedList: false,
+        scrollSmooth: true,
+        onClick: extend_click,
+    };
+
+    function extend_click() {
+        clearTimeout(tocbot_timer);
+        tocbot_timer = setTimeout(function() {
+            tocbot.refresh(obj_merge(tocbot_default_config, {
+                hasInnerContainers: true
+            }));
+        }, 420); // 这个值是由 tocbot 源码里定义的 scrollSmoothDuration 得来的
+    }
+
+    document.ready(function() {
+        tocbot.init(obj_merge(tocbot_default_config, {
+            collapseDepth: 1
+        }));
+    });
+
+    function expand_toc() {
+        var b = document.querySelector('.tocbot-toc-expand');
+        var expanded = b.getAttribute('data-expanded');
+        expanded ? b.removeAttribute('data-expanded') : b.setAttribute('data-expanded', true);
+        tocbot.refresh(obj_merge(tocbot_default_config, {
+            collapseDepth: expanded ? 1 : DEPTH_MAX
+        }));
+        b.innerText = expanded ? 'Expand all' : 'Collapse all';
+    }
+
+    function go_top() {
+        window.scrollTo(0, 0);
+    }
+
+    function go_bottom() {
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function obj_merge(target, source) {
+        for (var item in source) {
+            if (source.hasOwnProperty(item)) {
+                target[item] = source[item];
+            }
+        }
+        return target;
+    }
+</script>
+    
+
+    
+    <article class="post-wrap">
+        <header class="post-header">
+            <h1 class="post-title">PE 导入表与导出表</h1>
+            
+                <div class="post-meta">
+                    
+                        Author: <a itemprop="author" rel="author" href="/">Ye HuaiCong</a>
+                    
+
+                    
+                        <span class="post-time">
+                        Date: <a href="#">十一月 6, 2026&nbsp;&nbsp;22:12:38</a>
+                        </span>
+                    
+                    
+                        <span class="post-category">
+                    Category:
+                            
+                                <a href="/categories/%E9%80%86%E5%90%91%E5%B7%A5%E7%A8%8B/">逆向工程</a>
+                            
+                        </span>
+                    
+                </div>
+            
+        </header>
+
+        <div class="post-content">
+            <blockquote>
+<p><strong>笔记来源</strong>：逆向课程 PE 专题笔记（day04、day08）</p>
+<p><strong>主线</strong>：为什么需要导入表 → 导入表结构 → 填充 IAT 流程 → 导入表遍历与注入 → 导出表结构与函数转发</p>
+</blockquote>
+<h2 id="一、导入表"><a href="#一、导入表" class="headerlink" title="一、导入表"></a>一、导入表</h2><p>PE 内部保存了导入的dll 和 api信息,这些信息保存到一个表里面.称为导入表,  导入表就是 记住一个可执行文件导入了那些dll,以及导入了这些dll中的哪些函数</p>
+<p>一个可执行文件会调用其他DLL里的函数或数据，当PE文件被加载时，Windows加载器会定位这些所有被输入的函数和数据，并让正在被载入的文件也可以使用那些地址（函数）, 这个过程是通过PE的导入表（Import Table，简称IT，也称为导入表）完成的。</p>
+<p><strong>导入表保存了什么？</strong></p>
+<ul>
+<li>输入表中保存加载动态链接库所需要的函数名和驻留DLL名等信息（LoadLibaray）。</li>
+</ul>
+<h3 id="为什么需要导入表"><a href="#为什么需要导入表" class="headerlink" title="为什么需要导入表"></a>为什么需要导入表</h3><p>假设要调用一个WINAPI  –&gt;  MessageBoxA，调用API最终是call某一个API的地址，尴尬的是API地址在DLL里，地址是不确定的，因此这行代码是不能编译的。</p>
+<p>编译器有一个巧妙的办法，将地址保存在一个全局变量中，编译器生成的代码就是call一个全局变量地址：call dword ptr [xxxx]，这样就可以编译成功。</p>
+<p>接下来在软件运行的时候，有OS将对应API的地址填入到对应的全局变量的位置，程序就可以调用正确的API。</p>
+<p>这种工作当靠编译器或者OS一方是无法完成的，编译器知道API的地址要放在什么地方，要拿哪个API，但是不知道API的地址到底是多少</p>
+<p>而OS知道各个API的地址，但是不知道应该放在那里。</p>
+<p>这时导入表就至关重要，编译器将它所知道的数据整理成数据表放在PE中，软件运行时OS读取，又OS填入正确的API地址，程序就可以正确调用API。</p>
+<ul>
+<li>整理OS需要的信息：API名字（name&#x2F;order）、填充位置（address）、库名称（lib name）</li>
+</ul>
+<h3 id="导入表结构"><a href="#导入表结构" class="headerlink" title="导入表结构"></a>导入表结构</h3><p>一个可执行文件 和 dll 之间是 一对多 的关系  , 一个 dll 和dll中的导出函数也是一对多的关系,根据数据关系是多存一,因此正常的建表情况如下图</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image1.png" alt="导入表 - 导入表结构" title="导入表结构" class="">
+                <p class="image-box-title">导入表结构</p>
+            </div>
+
+<p>但是当我们想要知道那些dll 有哪些函数时 , 如果 dll 和 每个 dll 中的函数很多时,  这种效率很低  假设 dll 有20个 ,每个dll的导数函数都是30个 ,那么总共需要遍历   20 * (20 * 30) &#x3D; 12000 次</p>
+<p>但是我们可以可以改变数据结构(不遵循数据关系原则)来提高速率</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image2.png" alt="导入表 - 导入表结构（2）" title="导入表结构（2）" class="">
+                <p class="image-box-title">导入表结构（2）</p>
+            </div>
+
+<p>如图,把每个 dll 的导出函数用之中表存起来,然后 dll 后面保存 该表地址,这样我们就只需要遍历 20+ (20*60) &#x3D; 620 次,可以极大的提高效率,这种防暑效率虽然很高,但是插入删除就会有问题,但是对于可执行文件来说,他没有增删改的需求,因此这个问题对于可执行文件来说不是问题</p>
+<p>但是对于系统来说,拿到 函数的名称并没有用,主要是拿导入函数的地址,,因为我们调函数时,用的是函数的地址,并不是字符串,理论上来说,是哪个地方调用了函数,就把调用函数的对应地址填过去,但是,可能调用函数的地方很多,这样就需要把每个地方的地址填过去,这样没办法知道哪个地方调用了该函数,否则就需要建表保存,这样很麻烦,因此,编译器在运行时,就会准备一张空白表,当可执行文件加载时,就会把所有函数的地址 保存进去,当去掉api或者导出函数的时候,就会从这张表去拿导出函数的地址.</p>
+<h4 id="导入名称表-INT"><a href="#导入名称表-INT" class="headerlink" title="导入名称表(INT)"></a>导入名称表(INT)</h4><p>用OD 打开 winmine</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image3.png" alt="导入表 - 导入名称表(INT)" title="导入名称表(INT)" class="">
+                <p class="image-box-title">导入名称表(INT)</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image4.png" alt="导入表 - 导入名称表(INT)（2）" title="导入名称表(INT)（2）" class="">
+                <p class="image-box-title">导入名称表(INT)（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image5.png" alt="导入表 - 导入名称表(INT)（3）" title="导入名称表(INT)（3）" class="">
+                <p class="image-box-title">导入名称表(INT)（3）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image6.png" alt="导入表 - 导入名称表(INT)（4）" title="导入名称表(INT)（4）" class="">
+                <p class="image-box-title">导入名称表(INT)（4）</p>
+            </div>
+
+<p>可以看出,不同地方调用同一个函数,调式调用保存函数地址的地址,因此当系统调用函数时.只需要哪保存函数地址的值传填进去就可以了</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image7.png" alt="导入表 - 导入名称表(INT)（5）" title="导入名称表(INT)（5）" class="">
+                <p class="image-box-title">导入名称表(INT)（5）</p>
+            </div>
+
+<ul>
+<li><p><strong>导入表定位：IMAGE_OPTIONAL_HEADER-&gt; DIrSectons[1]</strong></p>
+</li>
+<li><p><strong>导入表位于数据目录第二项。</strong></p>
+</li>
+<li><p><strong>注意：数据目录里的地址全部是RVA</strong></p>
+</li>
+<li><p><strong>为什么是RVA而不是FA呢？</strong></p>
+</li>
+<li><p><strong>处理导入表的时候，DLL已经映射进入内存了，通过RVA更加的方便。</strong></p>
+</li>
+<li><p>数据目录结构体</p>
+</li>
+<li><p>typedef struct _IMAGE_DATA_DIRECTORY {<br>  DWORD   VirtualAddress;        &#x2F;&#x2F;该项数据的RVA地址<br>  DWORD   Size;                &#x2F;&#x2F;所占的大小，大小可不要，可修改。<br>  } IMAGE_DATA_DIRECTORY, *PIMAGE_DATA_DIRECTORY;</p>
+</li>
+</ul>
+<h5 id="数据在PE中的位置：Option-Header的最后一项"><a href="#数据在PE中的位置：Option-Header的最后一项" class="headerlink" title="数据在PE中的位置：Option.Header的最后一项"></a>数据在PE中的位置：Option.Header的最后一项</h5><ul>
+<li>从下图可以看出导入表的地址是内存偏移</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/import-export/image8.png" alt="导入表 - 数据在PE中的位置：Option.Header的最后一项" title="数据在PE中的位置：Option.Header的最后一项" class="">
+                <p class="image-box-title">数据在PE中的位置：Option.Header的最后一项</p>
+            </div>
+
+<ul>
+<li><p>从节表可以看出,内存偏移2000的地方,对应得文件偏移是 600 ,因此内存偏移位 002010的地址对应的文件偏移为</p>
+</li>
+<li><p>610</p>
+</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/import-export/image9.png" alt="导入表 - 数据在PE中的位置：Option.Header的最后一项（2）" title="数据在PE中的位置：Option.Header的最后一项（2）" class="">
+                <p class="image-box-title">数据在PE中的位置：Option.Header的最后一项（2）</p>
+            </div>
+
+<h5 id="（一）-IMAGE-IMPORT-DESCRIPTOR"><a href="#（一）-IMAGE-IMPORT-DESCRIPTOR" class="headerlink" title="（一）_IMAGE_IMPORT_DESCRIPTOR"></a>（一）_IMAGE_IMPORT_DESCRIPTOR</h5><ul>
+<li>导入目录表，描述了DLL和其API信息    大小 20 字节</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/import-export/image10.png" alt="导入表 - （一）_IMAGE_IMPORT_DESCRIPTOR" title="（一）_IMAGE_IMPORT_DESCRIPTOR" class="">
+                <p class="image-box-title">（一）_IMAGE_IMPORT_DESCRIPTOR</p>
+            </div>
+
+<p>导出表结构体 IMAGE_IMPORT_DESCRIPTOR</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line">typedef struct _IMAGE_IMPORT_DESCRIPTOR &#123;</span><br><span class="line"></span><br><span class="line">    //INT</span><br><span class="line">    union &#123;</span><br><span class="line">        DWORD   Characteristics;    // 不是给Windows使用</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">        // 一个PIMAGE_THUNK_DATA结构体 保存 INT信息</span><br><span class="line">        DWORD   OriginalFirstThunk; //一个API指向一个名称/序号表的中的表项，包括了序号和API名称两个字段  						    //可以理解为需要的API</span><br><span class="line">    &#125; DUMMYUNIONNAME;</span><br><span class="line"></span><br><span class="line">    //下面2个字段没用</span><br><span class="line">    DWORD   TimeDateStamp;          // 时间戳</span><br><span class="line">    DWORD   ForwarderChain;         // -1 if no forwarders</span><br><span class="line"></span><br><span class="line">    DWORD   Name;					// 重要，指向库名称</span><br><span class="line"></span><br><span class="line">    //IAT</span><br><span class="line">    DWORD   FirstThunk;             // IAT（导入地址表）,IMAGE_THUNK_DATA32,一样的格式，和OriginalFirstThunk</span><br><span class="line">    							    //可以理解为API地址要填入的全局变量的地址</span><br><span class="line">    							    //FirstThunk是该库需要的第一个API要填入的位置，</span><br><span class="line">    							    //下一个偏移4的位置是第二个API要填入的位置</span><br><span class="line">&#125; IMAGE_IMPORT_DESCRIPTOR;</span><br></pre></td></tr></table></figure>
+
+<h6 id="1-导入目录表个数："><a href="#1-导入目录表个数：" class="headerlink" title="1. 导入目录表个数："></a>1. 导入目录表个数：</h6><p>导入表指向的数组中，并没有指明导入表的个数。但它的最后一个单元（一个IDD结构体大小）是“NULL”。由此可计算出项数。</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image11.png" alt="导入表 - 1. 导入目录表个数" title="1. 导入目录表个数" class="">
+                <p class="image-box-title">1. 导入目录表个数</p>
+            </div>
+
+<h5 id="（二）IMAGE-THUNK-DATA"><a href="#（二）IMAGE-THUNK-DATA" class="headerlink" title="（二）IMAGE_THUNK_DATA"></a>（二）IMAGE_THUNK_DATA</h5><p>导入查找表，也叫导入地址表，描述API名称&#x2F;序号 信息</p>
+<p>IMAGE_THUNK_DATA</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">typedef struct _IMAGE_THUNK_DATA32 &#123;</span><br><span class="line">    union &#123;</span><br><span class="line">        DWORD ForwarderString;      // PBYTE</span><br><span class="line">        DWORD Function;             // PDWORD</span><br><span class="line">        DWORD Ordinal;</span><br><span class="line">        DWORD AddressOfData;        // PIMAGE_IMPORT_BY_NAME</span><br><span class="line">    &#125; u1;</span><br><span class="line">&#125; IMAGE_THUNK_DATA32;</span><br><span class="line">typedef IMAGE_THUNK_DATA32 * PIMAGE_THUNK_DATA32;</span><br></pre></td></tr></table></figure>
+
+<p>导入函数导入的时候可以用名称导入,也可以用序号导入,因此要进行区分</p>
+<ul>
+<li><p><strong>ul：</strong></p>
+</li>
+<li><p>如果高位位1，说明是序号导入，低WORD(序号最大是 65535) 位导入函数的序号值。</p>
+</li>
+<li><p>如果最高位为 0，说明是名字导入，该DWORD 指向结构体 IMAGE_IMPORT_BY_NAME 的偏移值</p>
+</li>
+<li><p>微软提供了一个宏来判断最高位有效值</p>
+</li>
+<li><p>32位：<code>#define  IMAGE_ORDINAL_FLAG32 80000000h </code></p>
+</li>
+<li><p>64位：<code>#define  IMAGE_ORDINAL_FLAG64 8000000000000000h </code></p>
+</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/import-export/image12.png" alt="导入表 - （二）IMAGE_THUNK_DATA" title="（二）IMAGE_THUNK_DATA" class="">
+                <p class="image-box-title">（二）IMAGE_THUNK_DATA</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image13.png" alt="导入表 - （二）IMAGE_THUNK_DATA（2）" title="（二）IMAGE_THUNK_DATA（2）" class="">
+                <p class="image-box-title">（二）IMAGE_THUNK_DATA（2）</p>
+            </div>
+
+<h5 id="（三）MAGE-IMPORT-BY-NAME"><a href="#（三）MAGE-IMPORT-BY-NAME" class="headerlink" title="（三）MAGE_IMPORT_BY_NAME"></a>（三）MAGE_IMPORT_BY_NAME</h5><p>导入名称&#x2F;序号表，结构体</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">typedef struct _IMAGE_IMPORT_BY_NAME &#123;</span><br><span class="line">    WORD    Hint;	//OS并不看序号，不同版本DLL的API的序号不一定一样，</span><br><span class="line">    CHAR   Name[1];	//导入函数的名称</span><br><span class="line">&#125; IMAGE_IMPORT_BY_NAME, *PIMAGE_IMPORT_BY_NAME;</span><br></pre></td></tr></table></figure>
+
+<h6 id="名称导入示例"><a href="#名称导入示例" class="headerlink" title="名称导入示例"></a>名称导入示例</h6><div class="image-box">
+                <img src="/images/pe/import-export/image14.png" alt="导入表 - 名称导入示例" title="名称导入示例" class="">
+                <p class="image-box-title">名称导入示例</p>
+            </div>
+
+<h6 id="1-序号导入示例"><a href="#1-序号导入示例" class="headerlink" title="1. 序号导入示例"></a>1. 序号导入示例</h6><h6 id="OriginalFirstThunk-和-FirstThunk-分别指向本质相同的两个数组"><a href="#OriginalFirstThunk-和-FirstThunk-分别指向本质相同的两个数组" class="headerlink" title="OriginalFirstThunk 和 FirstThunk 分别指向本质相同的两个数组"></a>OriginalFirstThunk 和 FirstThunk 分别指向本质相同的两个数组</h6><p>**在程序加载到进程之后，**<strong>FirstThunk 所指的 INT 值会被 改写成导入函数的地址 IAT。</strong></p>
+<p><code>**jmp XXXXXXX**</code> <strong>该地址指的就是FirstThunk 的入口地址</strong></p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image15.png" alt="导入表 - OriginalFirstThunk 和 FirstThunk 分别指向本质相同的两个数组" title="OriginalFirstThunk 和 FirstThunk 分别指向本质相同的两个数组" class="">
+                <p class="image-box-title">OriginalFirstThunk 和 FirstThunk 分别指向本质相同的两个数组</p>
+            </div>
+
+<h5 id="（四）填充IAT的流程"><a href="#（四）填充IAT的流程" class="headerlink" title="（四）填充IAT的流程"></a>（四）填充IAT的流程</h5><p>加载器内部调用</p>
+<ol>
+<li><p>LoadLibary（_IMAGE_IMPORT_DESCRIPTOR.Name）</p>
+</li>
+<li><p>GetProcAddress（_IMAGE_IMPORT_BY_NAME）；</p>
+</li>
+<li><p>拿到IAT的地址，填入到对应的地址中</p>
+</li>
+<li><ol>
+<li>需要注意的时，FirstThunk是一个数组，有和OriginalFirstThunk一样多的项，一一对应</li>
+</ol>
+</li>
+<li><p>第一个API写到FirstThunk的地址</p>
+</li>
+<li><p>第二个API写道FirstThunk + 4的地址，依次类推</p>
+</li>
+</ol>
+<h6 id="具体流程："><a href="#具体流程：" class="headerlink" title="具体流程："></a>具体流程：</h6><ol>
+<li>PE装载器先搜索 OriginalFirstThunk ，如果找到。加载程序就会迭代搜索数组中的每个指针。找出IMAGE_IMPORT_BY_NAME 结构体所指的输入函数的地址。</li>
+</ol>
+<p>然后加载器用函数真正的函数入口地址替代由FirstThunk 指向的数组中的一个入口。因此称为输入地址表 IAT</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image16.png" alt="导入表 - 具体流程" title="具体流程" class="">
+                <p class="image-box-title">具体流程</p>
+            </div>
+
+<h4 id="导入名称表"><a href="#导入名称表" class="headerlink" title="导入名称表"></a>导入名称表</h4><div class="image-box">
+                <img src="/images/pe/import-export/image17.png" alt="导入表 - 导入名称表" title="导入名称表" class="">
+                <p class="image-box-title">导入名称表</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image18.png" alt="导入表 - 导入名称表（2）" title="导入名称表（2）" class="">
+                <p class="image-box-title">导入名称表（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image19.png" alt="导入表 - 导入名称表（3）" title="导入名称表（3）" class="">
+                <p class="image-box-title">导入名称表（3）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image20.png" alt="导入表 - 导入名称表（4）" title="导入名称表（4）" class="">
+                <p class="image-box-title">导入名称表（4）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image21.png" alt="导入表 - 导入名称表（5）" title="导入名称表（5）" class="">
+                <p class="image-box-title">导入名称表（5）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image22.png" alt="导入表 - 导入名称表（6）" title="导入名称表（6）" class="">
+                <p class="image-box-title">导入名称表（6）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image23.png" alt="导入表 - 导入名称表（7）" title="导入名称表（7）" class="">
+                <p class="image-box-title">导入名称表（7）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image24.png" alt="导入表 - 导入名称表（8）" title="导入名称表（8）" class="">
+                <p class="image-box-title">导入名称表（8）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image25.png" alt="导入表 - 导入名称表（9）" title="导入名称表（9）" class="">
+                <p class="image-box-title">导入名称表（9）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image26.png" alt="导入表 - 导入名称表（10）" title="导入名称表（10）" class="">
+                <p class="image-box-title">导入名称表（10）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image27.png" alt="导入表 - 导入名称表（11）" title="导入名称表（11）" class="">
+                <p class="image-box-title">导入名称表（11）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image28.png" alt="导入表 - 导入名称表（12）" title="导入名称表（12）" class="">
+                <p class="image-box-title">导入名称表（12）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image29.png" alt="导入表 - 导入名称表（13）" title="导入名称表（13）" class="">
+                <p class="image-box-title">导入名称表（13）</p>
+            </div>
+
+<h4 id="导入地址表-IAT"><a href="#导入地址表-IAT" class="headerlink" title="导入地址表(IAT)"></a>导入地址表(IAT)</h4><div class="image-box">
+                <img src="/images/pe/import-export/image30.png" alt="导入表 - 导入地址表(IAT)" title="导入地址表(IAT)" class="">
+                <p class="image-box-title">导入地址表(IAT)</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image31.png" alt="导入表 - 导入地址表(IAT)（2）" title="导入地址表(IAT)（2）" class="">
+                <p class="image-box-title">导入地址表(IAT)（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image32.png" alt="导入表 - 导入地址表(IAT)（3）" title="导入地址表(IAT)（3）" class="">
+                <p class="image-box-title">导入地址表(IAT)（3）</p>
+            </div>
+
+<p>再看看低6个 dll 的 IAT (000020A4)   导出名称表地址(2b1c)</p>
+<p>先看导出的dll名</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image33.png" alt="导入表 - 导入地址表(IAT)（4）" title="导入地址表(IAT)（4）" class="">
+                <p class="image-box-title">导入地址表(IAT)（4）</p>
+            </div>
+<div class="image-box">
+                <img src="/images/pe/import-export/image34.png" alt="导入表 - 导入地址表(IAT)（5）" title="导入地址表(IAT)（5）" class="">
+                <p class="image-box-title">导入地址表(IAT)（5）</p>
+            </div>
+
+<p>在看导出函数,可以看出只有一个</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image35.png" alt="导入表 - 导入地址表(IAT)（6）" title="导入地址表(IAT)（6）" class="">
+                <p class="image-box-title">导入地址表(IAT)（6）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image36.png" alt="导入表 - 导入地址表(IAT)（7）" title="导入地址表(IAT)（7）" class="">
+                <p class="image-box-title">导入地址表(IAT)（7）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image37.png" alt="导入表 - 导入地址表(IAT)（8）" title="导入地址表(IAT)（8）" class="">
+                <p class="image-box-title">导入地址表(IAT)（8）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image38.png" alt="导入表 - 导入地址表(IAT)（9）" title="导入地址表(IAT)（9）" class="">
+                <p class="image-box-title">导入地址表(IAT)（9）</p>
+            </div>
+
+<p>从上面可以看出,编辑器遍历的时候 实现获取 dll ,再从  dll 对应的 INT表(导入名称表)  拿到地址 ,填入 对应的 IAT (导入地址表)中</p>
+<h4 id="小细节"><a href="#小细节" class="headerlink" title="小细节"></a>小细节</h4><h5 id="名称导入"><a href="#名称导入" class="headerlink" title="名称导入"></a>名称导入</h5><div class="image-box">
+                <img src="/images/pe/import-export/image39.png" alt="导入表 - 名称导入" title="名称导入" class="">
+                <p class="image-box-title">名称导入</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image40.png" alt="导入表 - 名称导入（2）" title="名称导入（2）" class="">
+                <p class="image-box-title">名称导入（2）</p>
+            </div>
+
+<p>可以看到  程序未加载时  INT 个 IAT 指向的 值是一样的,但是程序加载是 IAT 指向的值就填成了 函数指向的地址</p>
+<p>进程加载前</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image41.png" alt="导入表 - 名称导入（3）" title="名称导入（3）" class="">
+                <p class="image-box-title">名称导入（3）</p>
+            </div>
+
+<p>进程加载后</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image42.png" alt="导入表 - 名称导入（4）" title="名称导入（4）" class="">
+                <p class="image-box-title">名称导入（4）</p>
+            </div>
+
+<h5 id="序号导入"><a href="#序号导入" class="headerlink" title="序号导入"></a>序号导入</h5><p>序号导入一般 MFC 的比较多</p>
+<p>找一个32位的MFC程序,必须在共享dll中使用 MFC</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image43.png" alt="导入表 - 序号导入" title="序号导入" class="">
+                <p class="image-box-title">序号导入</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image44.png" alt="导入表 - 序号导入（2）" title="序号导入（2）" class="">
+                <p class="image-box-title">序号导入（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image45.png" alt="导入表 - 序号导入（3）" title="序号导入（3）" class="">
+                <p class="image-box-title">序号导入（3）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image46.png" alt="导入表 - 序号导入（4）" title="序号导入（4）" class="">
+                <p class="image-box-title">序号导入（4）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image47.png" alt="导入表 - 序号导入（5）" title="序号导入（5）" class="">
+                <p class="image-box-title">序号导入（5）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image48.png" alt="导入表 - 序号导入（6）" title="序号导入（6）" class="">
+                <p class="image-box-title">序号导入（6）</p>
+            </div>
+
+<p>OD也无法看到对应的函数名称,还原要去写工具,要找到序号和地址的对应关系,这个对应关系要到 lib 中去提取,</p>
+<p>lib中有名称,dll中没有,都是序号</p>
+<h4 id="导入表字段对文件的影响"><a href="#导入表字段对文件的影响" class="headerlink" title="导入表字段对文件的影响"></a>导入表字段对文件的影响</h4><div class="image-box">
+                <img src="/images/pe/import-export/image49.png" alt="导入表 - 导入表字段对文件的影响" title="导入表字段对文件的影响" class="">
+                <p class="image-box-title">导入表字段对文件的影响</p>
+            </div>
+
+<p>这个结构体中,除了上图3个成员,其他2个是没用的</p>
+<h6 id="清掉IAT"><a href="#清掉IAT" class="headerlink" title="清掉IAT"></a>清掉IAT</h6><div class="image-box">
+                <img src="/images/pe/import-export/image50.png" alt="导入表 - 清掉IAT" title="清掉IAT" class="">
+                <p class="image-box-title">清掉IAT</p>
+            </div>
+
+<p>程序可以正常运行</p>
+<h6 id="清掉NAME"><a href="#清掉NAME" class="headerlink" title="清掉NAME"></a>清掉NAME</h6><p>清掉名字就想当于到了导出表的结尾项后面的函数</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image51.png" alt="导入表 - 清掉NAME" title="清掉NAME" class="">
+                <p class="image-box-title">清掉NAME</p>
+            </div>
+
+<p>程序无法正常运行用OD查看,发现后面的dll都没办法加载</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image52.png" alt="导入表 - 清掉NAME（2）" title="清掉NAME（2）" class="">
+                <p class="image-box-title">清掉NAME（2）</p>
+            </div>
+
+<p>把第二个dll的名字清了,第一个dll的导出函数有了,但是后面的都没了</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image53.png" alt="导入表 - 清掉NAME（3）" title="清掉NAME（3）" class="">
+                <p class="image-box-title">清掉NAME（3）</p>
+            </div>
+
+<h6 id="清调INT"><a href="#清调INT" class="headerlink" title="清调INT"></a>清调INT</h6><div class="image-box">
+                <img src="/images/pe/import-export/image54.png" alt="导入表 - 清调INT" title="清调INT" class="">
+                <p class="image-box-title">清调INT</p>
+            </div>
+
+<p>跟清NAME的效果一样</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image55.png" alt="导入表 - 清调INT（2）" title="清调INT（2）" class="">
+                <p class="image-box-title">清调INT（2）</p>
+            </div>
+
+<h6 id="清掉INT表的第一项"><a href="#清掉INT表的第一项" class="headerlink" title="清掉INT表的第一项"></a>清掉INT表的第一项</h6><div class="image-box">
+                <img src="/images/pe/import-export/image56.png" alt="导入表 - 清掉INT表的第一项" title="清掉INT表的第一项" class="">
+                <p class="image-box-title">清掉INT表的第一项</p>
+            </div>
+
+<p>程序不能正常运行,而且第一个 dll 的函数无法加载,后面的正常加载,如果清dll 的 INT表 的非第一项 后面的项,程序正常运行</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image57.png" alt="导入表 - 清掉INT表的第一项（2）" title="清掉INT表的第一项（2）" class="">
+                <p class="image-box-title">清掉INT表的第一项（2）</p>
+            </div>
+
+<h6 id="清-NAME-表的第一项"><a href="#清-NAME-表的第一项" class="headerlink" title="清 NAME 表的第一项"></a>清 NAME 表的第一项</h6><div class="image-box">
+                <img src="/images/pe/import-export/image58.png" alt="导入表 - 清 NAME 表的第一项" title="清 NAME 表的第一项" class="">
+                <p class="image-box-title">清 NAME 表的第一项</p>
+            </div>
+
+<p>对应的dll的导出函数就不会加载, ,清后面的项,则dll中 该项前面的 函数可以正常加载, 这项开始</p>
+<p>的函数无法正常加载</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image59.png" alt="导入表 - 清 NAME 表的第一项（2）" title="清 NAME 表的第一项（2）" class="">
+                <p class="image-box-title">清 NAME 表的第一项（2）</p>
+            </div>
+
+<h6 id="清掉IAT表的第一项"><a href="#清掉IAT表的第一项" class="headerlink" title="清掉IAT表的第一项"></a>清掉IAT表的第一项</h6><div class="image-box">
+                <img src="/images/pe/import-export/image60.png" alt="导入表 - 清掉IAT表的第一项" title="清掉IAT表的第一项" class="">
+                <p class="image-box-title">清掉IAT表的第一项</p>
+            </div>
+
+<p>对应 dll 的导数无法加载,只清该项后面的项,程序正常运行</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image61.png" alt="导入表 - 清掉IAT表的第一项（2）" title="清掉IAT表的第一项（2）" class="">
+                <p class="image-box-title">清掉IAT表的第一项（2）</p>
+            </div>
+
+<h6 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h6><ol>
+<li>遍历函数的时候,如果 NAME 或者 IAT 为 0,则遍历结束</li>
+<li>如果  NAME 或者 IAT  都不为0 情况下</li>
+</ol>
+<ul>
+<li>如果 INT 不存在,那么加载函数就会用  IAT 表</li>
+<li>如果 INT 存在,那么加载函数就会用  INT 表,但是会检查  IAT 表第一项是否为0, 0就结束</li>
+</ul>
+<h3 id="导入表遍历"><a href="#导入表遍历" class="headerlink" title="导入表遍历"></a>导入表遍历</h3><hr>
+<p>导入表遍历顺序 &#x3D; 导入表加载的顺序</p>
+<ol>
+<li>检查Name 和FirstThunk ，如果任一为NULL，则停止遍历</li>
+<li>取FirstThunk 的项（数组中的元素），如果为NULL， 就取OriginalFirstThunk  对应的项，如果为NULL，则遍历下一项</li>
+<li>判断项的最高位，如果为1，则取低WORD为序号，如果为0，则作为RVA 取出IMAGE_IMPORT_BY_NAME 中的函数名</li>
+<li>循环遍历下一项</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br></pre></td><td class="code"><pre><span class="line"></span><br><span class="line">while TRUE</span><br><span class="line">&#123;</span><br><span class="line">  pItem = 取出导入表一项;</span><br><span class="line"></span><br><span class="line">  //判断</span><br><span class="line">  if(Name == NULL || FirstThunk(IAT) == NULL)</span><br><span class="line">  &#123;</span><br><span class="line">    //遍历结束</span><br><span class="line">    break;</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  //加载dll</span><br><span class="line">  LoadLibrary(Name);</span><br><span class="line"></span><br><span class="line">  //判断OriginalFirstThunk（INT）是否存在</span><br><span class="line">  pINT = FirstThunk(IAT);</span><br><span class="line">  if(OriginalFirstThunk != NULL)</span><br><span class="line">  &#123;</span><br><span class="line">    pINT = OriginalFirstThunk(INT);</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">  //遍历导入名称表</span><br><span class="line">  while(*pINT != NULL)</span><br><span class="line">  &#123;</span><br><span class="line">    //判断是否是序号</span><br><span class="line">    if(pINT 最高位为1)</span><br><span class="line">    &#123;</span><br><span class="line">        //序号导入</span><br><span class="line">        导入函数地址 = GetProcAddress(低字序号);</span><br><span class="line">    &#125;</span><br><span class="line">    else</span><br><span class="line">    &#123;</span><br><span class="line">        导入函数地址 = GetProcAddress(字符串地址);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    导入函数地址填入IAT表中相等下标索引位置。</span><br><span class="line">  &#125;</span><br><span class="line"></span><br><span class="line">&#125;</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line">while(Name != NULL &amp;&amp; FirstThunK != NULL)</span><br><span class="line">&#123;</span><br><span class="line">    IMAGE_DATA_THUNK* pTmpThunk = OriginalFirstThunk;</span><br><span class="line">    if(OriginalFirstThunk == NULL)</span><br><span class="line">    &#123;</span><br><span class="line">        pTmpThunk = FirstThunk;</span><br><span class="line">    &#125;</span><br><span class="line">    while(*pTmpThunk != NULL)</span><br><span class="line">    &#123;</span><br><span class="line">        if(*pTmpThunk &amp; 0x80000000)</span><br><span class="line">        &#123;</span><br><span class="line">            WORD dwNumber = *pTmpThunk &amp; 0xffff; //低字为序号</span><br><span class="line">        &#125;</span><br><span class="line">        else</span><br><span class="line">        &#123;</span><br><span class="line">			IMAGE_IMPORT_BY_NAME* pName = *pTmpThunk;//获取导入函数名称的RVA</span><br><span class="line">        &#125;</span><br><span class="line">        pTmpThunk++;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="导入表注入"><a href="#导入表注入" class="headerlink" title="导入表注入"></a>导入表注入</h3><hr>
+<ul>
+<li><strong>导入表中数据：导入表中保存的是函数名和DLL等动态链接所需的信息。</strong></li>
+<li>**导入表的作用：**系统读取导入表，加载对应的DLL 和把导入的地址填入IAT表中。</li>
+<li>**导入表注入：**在导入表中加一项导入信息，让系统加载新增的一项所对应的DLL和数据。</li>
+</ul>
+<p>导入表注入是将自己的DLL，添加到导入目录表中。目的是让系统根据导入表加载自己的DLL。从而实现代码注入的目的。</p>
+<p>如果原导入目录表后有足够多的位置，那么可以直接加一项。</p>
+<p>如果原导入目录表后没有足够多的位置，可以采用增加最后一个节的大小的方式来增加节，然后将导入目录表移到增加的节上，修改PE头的选项头中的数据表 –&gt;   导入表中保存的导入目录表的地址。</p>
+<p>新增的导入目录项，要是OS可以加载它，必须包含的信息有库名、IAT，IAT中必须保存一个DLL导出函数的名称&#x2F;序号表项</p>
+<h5 id="步骤："><a href="#步骤：" class="headerlink" title="步骤："></a>步骤：</h5><ol>
+<li>定位导入表</li>
+<li>挪动导入表，因为一般导入表后面都没有空位置。</li>
+<li>新增导入表项</li>
+<li>修改导入表项的函数地址等</li>
+</ol>
+<h5 id="演示"><a href="#演示" class="headerlink" title="演示"></a>演示</h5><p>在 PE.exe中j注入一个dll</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image62.png" alt="导入表 - 演示" title="演示" class="">
+                <p class="image-box-title">演示</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image63.png" alt="导入表 - 演示（2）" title="演示（2）" class="">
+                <p class="image-box-title">演示（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image64.png" alt="导入表 - 演示（3）" title="演示（3）" class="">
+                <p class="image-box-title">演示（3）</p>
+            </div>
+<div class="image-box">
+                <img src="/images/pe/import-export/image65.png" alt="导入表 - 演示（4）" title="演示（4）" class="">
+                <p class="image-box-title">演示（4）</p>
+            </div>
+
+<p>因为如果 INT (导入名称表) 那么就会直接用导入地址表(IAT),如果有INT就会用INT,Name说明 INT 可有可无,为了方便,我们可以不要 INT 只要 NAME 和 IAT  2项的值就可以了</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image66.png" alt="导入表 - 演示（5）" title="演示（5）" class="">
+                <p class="image-box-title">演示（5）</p>
+            </div>
+
+<p>注意:  如果移动数据涉及到跨分页,要考虑 内存属性问题,是否可读写,而且移动数据 不要覆盖有用的数据</p>
+<h5 id="用代码给可执行程序注入一个dll"><a href="#用代码给可执行程序注入一个dll" class="headerlink" title="用代码给可执行程序注入一个dll"></a>用代码给可执行程序注入一个dll</h5><p>代码没办法像人一样用肉眼判断是否数据移动位置,因此可以通过添加 和 拓展节来实现</p>
+<p>有附加数据的没法加</p>
+<h2 id="二、导出表"><a href="#二、导出表" class="headerlink" title="二、导出表"></a>二、导出表</h2><p>通过cff , depends灯等软件可以看到dll,导出函数的信息,因为dll中本身就存了这些信息,存了dll中有哪些导出函数,导出函数的序号是什么,名字是什么,以及他们的地址是什么,这些东西都存在导出表里面</p>
+<h3 id="导出表发展历程"><a href="#导出表发展历程" class="headerlink" title="导出表发展历程"></a>导出表发展历程</h3><h5 id="最开始的时候只有序号导出-没有名称导出-使用的时候都是通过序号"><a href="#最开始的时候只有序号导出-没有名称导出-使用的时候都是通过序号" class="headerlink" title="最开始的时候只有序号导出,没有名称导出,使用的时候都是通过序号"></a>最开始的时候只有序号导出,没有名称导出,使用的时候都是通过序号</h5><table>
+<thead>
+<tr>
+<th>序号</th>
+<th>地址</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>1005</td>
+</tr>
+<tr>
+<td>2</td>
+<td>2005</td>
+</tr>
+<tr>
+<td>3</td>
+<td>3005</td>
+</tr>
+<tr>
+<td>4</td>
+<td>4005</td>
+</tr>
+<tr>
+<td>5</td>
+<td>5005</td>
+</tr>
+<tr>
+<td>6</td>
+<td>6005</td>
+</tr>
+<tr>
+<td>7</td>
+<td>7005</td>
+</tr>
+<tr>
+<td>8</td>
+<td>8005</td>
+</tr>
+</tbody></table>
+<p>但是上面的时间复杂度比较高是线性阶,但是对数阶占的体积比较大,所以只能折中,用常量阶.把地址作为数组,序号作为索引,只存地址,这样不仅速度更加快了,而且体积更小了</p>
+<p>但是所以是从0开始的,因此可以数组首项加一个空</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image67.png" alt="导出表 - 最开始的时候只有序号导出,没有名称导出,使用的时候都是通过序号" title="最开始的时候只有序号导出,没有名称导出,使用的时候都是通过序号" class="">
+                <p class="image-box-title">最开始的时候只有序号导出,没有名称导出,使用的时候都是通过序号</p>
+            </div>
+
+<p>这样可以通过序号,直接去找对应数组对应的索引的值</p>
+<h5 id="序号不从1开始"><a href="#序号不从1开始" class="headerlink" title="序号不从1开始"></a>序号不从1开始</h5><p>但是上面有一个缺陷,序号不一定从0开始,例如 从 1001开始,这样数组不能前面加1000项0,这样不仅浪费空间,而且还用不上,解决办法是加一个  基址 (最小序号), 后面序号就根据基址来取偏移</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image68.png" alt="导出表 - 序号不从1开始" title="序号不从1开始" class="">
+                <p class="image-box-title">序号不从1开始</p>
+            </div>
+
+<p>例如上面,要拿到  序号1006 的函数地址, 可以 获取 1006对 1001 的偏移 5 ,再去数组取 索引为5的地址</p>
+<h5 id="序号不连续"><a href="#序号不连续" class="headerlink" title="序号不连续"></a>序号不连续</h5><p>解决了上面基本不从0开始的情况,还有一个问题,就是 序号不连续 ,例如  1001  , 1002 , 1020,1021,1050</p>
+<p>这种情况下,数组中间对应的序号就需要填充0,因此会使体积变大,微软并没有解决这个问题,因为这是写dll的人自己的问题</p>
+<p>例如</p>
+<ol>
+<li>不指定序号(这样序号连续)</li>
+</ol>
+<div class="image-box">
+                <img src="/images/pe/import-export/image69.png" alt="导出表 - 序号不连续" title="序号不连续" class="">
+                <p class="image-box-title">序号不连续</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image70.png" alt="导出表 - 序号不连续（2）" title="序号不连续（2）" class="">
+                <p class="image-box-title">序号不连续（2）</p>
+            </div>
+
+<p>可以看出大小是38kb</p>
+<ol>
+<li>部分指定序号使序号不连续</li>
+</ol>
+<div class="image-box">
+                <img src="/images/pe/import-export/image71.png" alt="导出表 - 序号不连续（3）" title="序号不连续（3）" class="">
+                <p class="image-box-title">序号不连续（3）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image72.png" alt="导出表 - 序号不连续（4）" title="序号不连续（4）" class="">
+                <p class="image-box-title">序号不连续（4）</p>
+            </div>
+
+<p>可以看到此时dll大小变成了   346KB</p>
+<h5 id="名称导出"><a href="#名称导出" class="headerlink" title="名称导出"></a>名称导出</h5><div class="image-box">
+                <img src="/images/pe/import-export/image73.png" alt="导出表 - 名称导出" title="名称导出" class="">
+                <p class="image-box-title">名称导出</p>
+            </div>
+
+<p>序号跟成名2个表是拆开的,并不在一起,因此  基数数  ,导出地址表 ,导出名称表  ,导出序号表 构成了导出表</p>
+<h3 id="导出表结构"><a href="#导出表结构" class="headerlink" title="导出表结构"></a>导出表结构</h3><h4 id="导出表结构-1"><a href="#导出表结构-1" class="headerlink" title="导出表结构"></a>导出表结构</h4><p>名称和序号是一一对应的,因此导出名称个数 和导出序号个数 只需要保存一个就可以了</p>
+<p>IMAGE_EXPORT_DIRECTORY</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// IMAGE_EXPORT_DIRECTORY 导出表结构体，40B</span></span><br><span class="line"><span class="keyword">typedef</span> <span class="keyword">struct</span> <span class="title class_">_IMAGE_EXPORT_DIRECTORY</span> &#123;</span><br><span class="line">    DWORD   Characteristics;		<span class="comment">// 无用</span></span><br><span class="line">    DWORD   TimeDateStamp;			<span class="comment">// 时间戳</span></span><br><span class="line">    WORD    MajorVersion;			<span class="comment">// 无用</span></span><br><span class="line">    WORD    MinorVersion;			<span class="comment">// 无用</span></span><br><span class="line">    DWORD   Name;					<span class="comment">// 描述性字段：&#x27;模块的名字&#x27;</span></span><br><span class="line">    <span class="comment">//上面20字节没用,说明性的</span></span><br><span class="line"></span><br><span class="line">    DWORD   Base;					<span class="comment">// * 序号base基数，序号导出函数的索引值值从Base开始递增</span></span><br><span class="line">    DWORD   NumberOfFunctions;		<span class="comment">// * 导出地址的个数</span></span><br><span class="line">    DWORD   NumberOfNames;			<span class="comment">// * 导出名称的个数</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    DWORD   AddressOfFunctions; 	<span class="comment">// * 导出地址表的地址RVA</span></span><br><span class="line">    DWORD   AddressOfNames;			<span class="comment">// * 导出名称表的地址RVA，按照ASCII码固定排序</span></span><br><span class="line">    DWORD   AddressOfNameOrdinals;	<span class="comment">// * 导出序号表的地址RVA</span></span><br><span class="line">&#125; IMAGE_EXPORT_DIRECTORY, *PIMAGE_EXPORT_DIRECTORY;</span><br></pre></td></tr></table></figure>
+
+<h4 id="定位导出表："><a href="#定位导出表：" class="headerlink" title="定位导出表："></a>定位导出表：</h4><p><strong>数据目录第一项指针指向导出表。(第二项是导入表),该项只能说明导出表所在地址，导出表有多大并不是该Size来决定的（<strong><strong>但是它是导出函数是否转发的判断条件之一</strong></strong>）。</strong></p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image74.png" alt="导出表 - 定位导出表" title="定位导出表" class="">
+                <p class="image-box-title">定位导出表</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image75.png" alt="导出表 - 定位导出表（2）" title="定位导出表（2）" class="">
+                <p class="image-box-title">定位导出表（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image76.png" alt="导出表 - 定位导出表（3）" title="定位导出表（3）" class="">
+                <p class="image-box-title">定位导出表（3）</p>
+            </div>
+
+<h4 id="导出地址表"><a href="#导出地址表" class="headerlink" title="导出地址表"></a>导出地址表</h4><div class="image-box">
+                <img src="/images/pe/import-export/image77.png" alt="导出表 - 导出地址表" title="导出地址表" class="">
+                <p class="image-box-title">导出地址表</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image78.png" alt="导出表 - 导出地址表（2）" title="导出地址表（2）" class="">
+                <p class="image-box-title">导出地址表（2）</p>
+            </div>
+
+<h4 id="导出名称表"><a href="#导出名称表" class="headerlink" title="导出名称表"></a>导出名称表</h4><div class="image-box">
+                <img src="/images/pe/import-export/image79.png" alt="导出表 - 导出名称表" title="导出名称表" class="">
+                <p class="image-box-title">导出名称表</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image80.png" alt="导出表 - 导出名称表（2）" title="导出名称表（2）" class="">
+                <p class="image-box-title">导出名称表（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image81.png" alt="导出表 - 导出名称表（3）" title="导出名称表（3）" class="">
+                <p class="image-box-title">导出名称表（3）</p>
+            </div>
+
+<p>可以看出跟我们导出的顺序是不一样的,他进行了 函数名  ascii 码排序</p>
+<h4 id="导出序号表"><a href="#导出序号表" class="headerlink" title="导出序号表"></a>导出序号表</h4><div class="image-box">
+                <img src="/images/pe/import-export/image82.png" alt="导出表 - 导出序号表" title="导出序号表" class="">
+                <p class="image-box-title">导出序号表</p>
+            </div>
+
+<h4 id="解析"><a href="#解析" class="headerlink" title="解析"></a>解析</h4><h5 id="正常情况"><a href="#正常情况" class="headerlink" title="正常情况"></a>正常情况</h5><div class="image-box">
+                <img src="/images/pe/import-export/image83.png" alt="导出表 - 正常情况" title="正常情况" class="">
+                <p class="image-box-title">正常情况</p>
+            </div>
+
+<p>在通过cff去看</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image84.png" alt="导出表 - 正常情况（2）" title="正常情况（2）" class="">
+                <p class="image-box-title">正常情况（2）</p>
+            </div>
+
+<ol>
+<li>像上面如果我们找到处序号为4的函数信息</li>
+</ol>
+<ul>
+<li>拿到下标索引    序号 - base  &#x3D;   4 - 1 &#x3D; 3</li>
+<li>根据索引取导出地址表拿到地址    11195</li>
+<li>用OD验证</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/import-export/image85.png" alt="导出表 - 正常情况（3）" title="正常情况（3）" class="">
+                <p class="image-box-title">正常情况（3）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image86.png" alt="导出表 - 正常情况（4）" title="正常情况（4）" class="">
+                <p class="image-box-title">正常情况（4）</p>
+            </div>
+
+<ol>
+<li>拿到函数 foo 的地址</li>
+</ol>
+<ul>
+<li>在导出名称表遍历,根据该函数名在导出名称表的索引    2</li>
+<li>在根据上面索引在导出序号表拿到函数导出序号    2</li>
+<li>在根据序号在 导出地址表拿到导出函数地址    110cd</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/import-export/image87.png" alt="导出表 - 正常情况（5）" title="正常情况（5）" class="">
+                <p class="image-box-title">正常情况（5）</p>
+            </div>
+
+<h5 id="导出表序号不从0开始的情况"><a href="#导出表序号不从0开始的情况" class="headerlink" title="导出表序号不从0开始的情况"></a>导出表序号不从0开始的情况</h5><div class="image-box">
+                <img src="/images/pe/import-export/image88.png" alt="导出表 - 导出表序号不从0开始的情况" title="导出表序号不从0开始的情况" class="">
+                <p class="image-box-title">导出表序号不从0开始的情况</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image89.png" alt="导出表 - 导出表序号不从0开始的情况（2）" title="导出表序号不从0开始的情况（2）" class="">
+                <p class="image-box-title">导出表序号不从0开始的情况（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image90.png" alt="导出表 - 导出表序号不从0开始的情况（3）" title="导出表序号不从0开始的情况（3）" class="">
+                <p class="image-box-title">导出表序号不从0开始的情况（3）</p>
+            </div>
+
+<p>此时情况是</p>
+<div class="image-box">
+                <img src="/images/pe/import-export/image91.png" alt="导出表 - 导出表序号不从0开始的情况（4）" title="导出表序号不从0开始的情况（4）" class="">
+                <p class="image-box-title">导出表序号不从0开始的情况（4）</p>
+            </div>
+<div class="image-box">
+                <img src="/images/pe/import-export/image92.png" alt="导出表 - 导出表序号不从0开始的情况（5）" title="导出表序号不从0开始的情况（5）" class="">
+                <p class="image-box-title">导出表序号不从0开始的情况（5）</p>
+            </div>
+
+<h5 id="导出表序号不连续的情况"><a href="#导出表序号不连续的情况" class="headerlink" title="导出表序号不连续的情况"></a>导出表序号不连续的情况</h5><div class="image-box">
+                <img src="/images/pe/import-export/image93.png" alt="导出表 - 导出表序号不连续的情况" title="导出表序号不连续的情况" class="">
+                <p class="image-box-title">导出表序号不连续的情况</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image94.png" alt="导出表 - 导出表序号不连续的情况（2）" title="导出表序号不连续的情况（2）" class="">
+                <p class="image-box-title">导出表序号不连续的情况（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image95.png" alt="导出表 - 导出表序号不连续的情况（3）" title="导出表序号不连续的情况（3）" class="">
+                <p class="image-box-title">导出表序号不连续的情况（3）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image96.png" alt="导出表 - 导出表序号不连续的情况（4）" title="导出表序号不连续的情况（4）" class="">
+                <p class="image-box-title">导出表序号不连续的情况（4）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image97.png" alt="导出表 - 导出表序号不连续的情况（5）" title="导出表序号不连续的情况（5）" class="">
+                <p class="image-box-title">导出表序号不连续的情况（5）</p>
+            </div>
+
+<ol>
+<li>例如要找序号为110的函数地址</li>
+</ol>
+<ul>
+<li>获取在导出地址指表的索引   110 -100  &#x3D;  10</li>
+<li>根据索引在导出地址指表数组取值  110cd</li>
+<li>OD验证</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/import-export/image98.png" alt="导出表 - 导出表序号不连续的情况（6）" title="导出表序号不连续的情况（6）" class="">
+                <p class="image-box-title">导出表序号不连续的情况（6）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image99.png" alt="导出表 - 导出表序号不连续的情况（7）" title="导出表序号不连续的情况（7）" class="">
+                <p class="image-box-title">导出表序号不连续的情况（7）</p>
+            </div>
+
+<ol>
+<li>寻找test的函数地址</li>
+</ol>
+<ul>
+<li>先到导出名称表找到 test  在该数组索引   5</li>
+<li>再到 导出序号表找到对应索引的导出地址的索引</li>
+<li>再根据导出地址表的索引取导出地址表 获取 地址 1132f</li>
+</ul>
+<div class="image-box">
+                <img src="/images/pe/import-export/image100.png" alt="导出表 - 导出表序号不连续的情况（8）" title="导出表序号不连续的情况（8）" class="">
+                <p class="image-box-title">导出表序号不连续的情况（8）</p>
+            </div>
+
+<ol>
+<li>找序号108 的 函数地址</li>
+</ol>
+<ul>
+<li>获取序号108对应的导出地址的索引  108-100 &#x3D; 8</li>
+<li>再根据导出地址表的索引取导出地址表 获取 地址 0000 ,说明没有这个序号的导出函数</li>
+</ul>
+<h5 id="导出函数没有名称只有序号导出"><a href="#导出函数没有名称只有序号导出" class="headerlink" title="导出函数没有名称只有序号导出"></a>导出函数没有名称只有序号导出</h5><div class="image-box">
+                <img src="/images/pe/import-export/image101.png" alt="导出表 - 导出函数没有名称只有序号导出" title="导出函数没有名称只有序号导出" class="">
+                <p class="image-box-title">导出函数没有名称只有序号导出</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image102.png" alt="导出表 - 导出函数没有名称只有序号导出（2）" title="导出函数没有名称只有序号导出（2）" class="">
+                <p class="image-box-title">导出函数没有名称只有序号导出（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image103.png" alt="导出表 - 导出函数没有名称只有序号导出（3）" title="导出函数没有名称只有序号导出（3）" class="">
+                <p class="image-box-title">导出函数没有名称只有序号导出（3）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image104.png" alt="导出表 - 导出函数没有名称只有序号导出（4）" title="导出函数没有名称只有序号导出（4）" class="">
+                <p class="image-box-title">导出函数没有名称只有序号导出（4）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image105.png" alt="导出表 - 导出函数没有名称只有序号导出（5）" title="导出函数没有名称只有序号导出（5）" class="">
+                <p class="image-box-title">导出函数没有名称只有序号导出（5）</p>
+            </div>
+
+<p>这种情况OD可以看到 函数名是通过pdb文件知道的,删掉之后就不知道了</p>
+<h5 id="函数转发"><a href="#函数转发" class="headerlink" title="函数转发"></a>函数转发</h5><div class="image-box">
+                <img src="/images/pe/import-export/image106.png" alt="导出表 - 函数转发" title="函数转发" class="">
+                <p class="image-box-title">函数转发</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image107.png" alt="导出表 - 函数转发（2）" title="函数转发（2）" class="">
+                <p class="image-box-title">函数转发（2）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image108.png" alt="导出表 - 函数转发（3）" title="函数转发（3）" class="">
+                <p class="image-box-title">函数转发（3）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image109.png" alt="导出表 - 函数转发（4）" title="函数转发（4）" class="">
+                <p class="image-box-title">函数转发（4）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image110.png" alt="导出表 - 函数转发（5）" title="函数转发（5）" class="">
+                <p class="image-box-title">函数转发（5）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image111.png" alt="导出表 - 函数转发（6）" title="函数转发（6）" class="">
+                <p class="image-box-title">函数转发（6）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image112.png" alt="导出表 - 函数转发（7）" title="函数转发（7）" class="">
+                <p class="image-box-title">函数转发（7）</p>
+            </div>
+
+
+<div class="image-box">
+                <img src="/images/pe/import-export/image113.png" alt="导出表 - 函数转发（8）" title="函数转发（8）" class="">
+                <p class="image-box-title">函数转发（8）</p>
+            </div>
+
+<p>可以看出转发的话,导出地址表存的是一个字符串的地址,而系统需要解析这个字符串拿出dll名和函数名,继续去查</p>
+<p>而且该地址和其他地址不一样,  该地址只需要位于  导出表地址   和  导出表地址+导出表大小  中间 那么他就是一个转出函数,如果没有位于这中间,那么他就不是一个转发函数</p>
+<h6 id="如何判断转发函数，即地址指向应为字符串而不是实现？"><a href="#如何判断转发函数，即地址指向应为字符串而不是实现？" class="headerlink" title="如何判断转发函数，即地址指向应为字符串而不是实现？"></a>如何判断转发函数，即地址指向应为字符串而不是实现？</h6><ul>
+<li><p>如果是指向的字符串（表示为转发函数），是与导出函数名放在一起的，所以应该先借助正常遍历获取到地址，然后借助导出表的地址和大小判断地址的范围是否在导出表的范围之内：</p>
+</li>
+<li><p>不是则为正常函数，直接返回地址节课；</p>
+</li>
+<li><p>是则为转发函数，进行转发函数的处理。</p>
+</li>
+</ul>
+<h6 id="遇到转发函数应该如何处理？"><a href="#遇到转发函数应该如何处理？" class="headerlink" title="遇到转发函数应该如何处理？"></a>遇到转发函数应该如何处理？</h6><ul>
+<li>1.字符串为dll.函数名，所以要先分割解析，分别拿到dll名和函数名；</li>
+<li>2.调用LoadLibrary；</li>
+<li>3.再GetProcAddress递归遍历拿到地址。</li>
+</ul>
+<h3 id="模拟GetProcAddress"><a href="#模拟GetProcAddress" class="headerlink" title="模拟GetProcAddress"></a>模拟GetProcAddress</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br><span class="line">144</span><br><span class="line">145</span><br><span class="line">146</span><br><span class="line">147</span><br><span class="line">148</span><br><span class="line">149</span><br><span class="line">150</span><br><span class="line">151</span><br></pre></td><td class="code"><pre><span class="line">.586</span><br><span class="line">.model flat,stdcall</span><br><span class="line">option casemap:none</span><br><span class="line"></span><br><span class="line">   include windows.inc</span><br><span class="line">   include user32.inc</span><br><span class="line">   include kernel32.inc</span><br><span class="line">   include msvcrt.inc</span><br><span class="line"></span><br><span class="line">   includelib user32.lib</span><br><span class="line">   includelib kernel32.lib</span><br><span class="line">   includelib msvcrt.lib</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">WinMain proto :DWORD,:DWORD,:DWORD,:DWORD</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">.data</span><br><span class="line">   g_szDll db &quot;user32.dll&quot;,0</span><br><span class="line">   g_szFunc  db &quot;MessageBoxA&quot;,0</span><br><span class="line"></span><br><span class="line">.code</span><br><span class="line"></span><br><span class="line">;参数:   句柄   导出函数名</span><br><span class="line">MyGetProcAddress proc hMod:HMODULE, lpProcName:LPCSTR</span><br><span class="line"></span><br><span class="line">    LOCAL @pDosHdr:ptr IMAGE_DOS_HEADER          ;dos头</span><br><span class="line">    LOCAL @pNTHdr:ptr IMAGE_NT_HEADERS           ;Nt头</span><br><span class="line">    LOCAL @pExpDir:ptr IMAGE_EXPORT_DIRECTORY    ;导出表</span><br><span class="line"></span><br><span class="line">    LOCAL @pAddrTbl:DWORD     ;导出地址表地址</span><br><span class="line">    LOCAL @pNameTbl:DWORD     ;导出名称表地址</span><br><span class="line">    LOCAL @pOrdTbl:DWORD      ;导出序号表地址</span><br><span class="line"></span><br><span class="line">    ;解析</span><br><span class="line">    ;dos 头</span><br><span class="line">    mov eax, hMod</span><br><span class="line">    mov @pDosHdr, eax</span><br><span class="line"></span><br><span class="line">    ;nt头</span><br><span class="line">    mov esi, @pDosHdr</span><br><span class="line">    assume esi:ptr IMAGE_DOS_HEADER</span><br><span class="line">    mov eax, hMod</span><br><span class="line">    add eax, [esi].e_lfanew</span><br><span class="line">    mov @pNTHdr, eax</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    mov esi, @pNTHdr</span><br><span class="line">    assume esi:ptr IMAGE_NT_HEADERS</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;获取导出表</span><br><span class="line">    mov esi, @pNTHdr</span><br><span class="line">    assume esi:ptr IMAGE_NT_HEADERS</span><br><span class="line"></span><br><span class="line">    mov eax, [esi].OptionalHeader.DataDirectory[0].VirtualAddress</span><br><span class="line">    add eax, hMod</span><br><span class="line">    mov @pExpDir, eax</span><br><span class="line"></span><br><span class="line">    mov esi, @pExpDir</span><br><span class="line">    assume esi:ptr IMAGE_EXPORT_DIRECTORY</span><br><span class="line"></span><br><span class="line">    ;导出函数地址表</span><br><span class="line">    mov eax, [esi].AddressOfFunctions</span><br><span class="line">    add eax, hMod</span><br><span class="line">    mov @pAddrTbl, eax</span><br><span class="line"></span><br><span class="line">    ;导出函数名称表</span><br><span class="line">    mov eax, [esi].AddressOfNames</span><br><span class="line">    add eax, hMod</span><br><span class="line">    mov @pNameTbl, eax</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;导入序号表</span><br><span class="line">    mov eax, [esi].AddressOfNameOrdinals</span><br><span class="line">    add eax, hMod</span><br><span class="line">    mov @pOrdTbl, eax</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">    ;判断是序号还是名称  (序号是一个 word,对于 dword来说高位都是0)</span><br><span class="line">    .if lpProcName &amp; ffff0000h</span><br><span class="line">        ;名称</span><br><span class="line">        mov ebx, @pNameTbl</span><br><span class="line">        xor ecx, ecx</span><br><span class="line">        .while ecx &lt; [esi].NumberOfNames</span><br><span class="line">            ;获取名称地址</span><br><span class="line">            mov eax, [ebx+ecx*4]</span><br><span class="line">            add eax, hMod</span><br><span class="line"></span><br><span class="line">            ;字符串比较</span><br><span class="line">            push ecx</span><br><span class="line">            invoke crt_strcmp, lpProcName, eax</span><br><span class="line">            pop ecx</span><br><span class="line">            .if eax == 0</span><br><span class="line">                ;找到了, 从导出序号表取出函数地址下标</span><br><span class="line">                mov edi, @pOrdTbl</span><br><span class="line">                movzx eax, word ptr [edi+ecx*2]</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">                ;从导入地址表，下标寻址，获取导出函数地址</span><br><span class="line">                mov ebx, @pAddrTbl</span><br><span class="line">                mov eax, [ebx+eax*4]</span><br><span class="line"></span><br><span class="line">                ;判断转发 。。。。解析函数名,递归判断</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">                ;返回地址</span><br><span class="line">                .if eax != NULL</span><br><span class="line">                    add eax, hMod</span><br><span class="line">                    ret</span><br><span class="line">                .endif</span><br><span class="line"></span><br><span class="line">            .endif</span><br><span class="line"></span><br><span class="line">            inc ecx</span><br><span class="line">        .endw</span><br><span class="line"></span><br><span class="line">    .else</span><br><span class="line">        ;序号</span><br><span class="line">        mov eax, lpProcName</span><br><span class="line">        sub eax, [esi].nBase ;获取索引值</span><br><span class="line"></span><br><span class="line">        ;从导入地址表，下标寻址，获取导出函数地址</span><br><span class="line">        mov ebx, @pAddrTbl</span><br><span class="line">        mov eax, [ebx+eax*4]</span><br><span class="line"></span><br><span class="line">        .if eax != NULL</span><br><span class="line">            add eax, hMod</span><br><span class="line">            ret</span><br><span class="line">        .endif</span><br><span class="line"></span><br><span class="line">    .endif</span><br><span class="line"></span><br><span class="line">    xor eax, eax</span><br><span class="line">    ret</span><br><span class="line"></span><br><span class="line">MyGetProcAddress endp</span><br><span class="line"></span><br><span class="line">start:</span><br><span class="line">    invoke LoadLibrary, offset g_szDll</span><br><span class="line">    invoke MyGetProcAddress,eax, offset g_szFunc</span><br><span class="line"></span><br><span class="line">    push MB_OK</span><br><span class="line">    push offset g_szDll</span><br><span class="line">    push offset g_szFunc</span><br><span class="line">    push NULL</span><br><span class="line">    call eax</span><br><span class="line"></span><br><span class="line">	invoke ExitProcess,0</span><br><span class="line">end start</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+<h3 id="作业"><a href="#作业" class="headerlink" title="作业"></a>作业</h3><h4 id="1-实现GetProcAddress，可以处理函数转发"><a href="#1-实现GetProcAddress，可以处理函数转发" class="headerlink" title="1. 实现GetProcAddress，可以处理函数转发"></a>1. 实现GetProcAddress，可以处理函数转发</h4><h4 id="2-PE工具添加解析导出表的功能"><a href="#2-PE工具添加解析导出表的功能" class="headerlink" title="2. PE工具添加解析导出表的功能"></a>2. PE工具添加解析导出表的功能</h4>
+        </div>
+
+        
+            <section class="post-copyright">
+                
+                    <p class="copyright-item">
+                        <span>Author:</span>
+                        <span>Ye HuaiCong</span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>Permalink:</span>
+                        <span><a href="https://yehuaicong.github.io/2026/11/06/PE%E5%AF%BC%E5%85%A5%E8%A1%A8%E4%B8%8E%E5%AF%BC%E5%87%BA%E8%A1%A8/">https://yehuaicong.github.io/2026/11/06/PE%E5%AF%BC%E5%85%A5%E8%A1%A8%E4%B8%8E%E5%AF%BC%E5%87%BA%E8%A1%A8/</a></span>
+                    </p>
+                
+                
+                    <p class="copyright-item">
+                        <span>License:</span>
+                        <span>Copyright (c) 2019 <a target="_blank" rel="noopener" href="http://creativecommons.org/licenses/by-nc/4.0/">CC-BY-NC-4.0</a> LICENSE</span>
+                    </p>
+                
+                
+                     <p class="copyright-item">
+                         <span>Slogan:</span>
+                         <span>Do you believe in <strong>DESTINY</strong>?</span>
+                     </p>
+                
+
+            </section>
+        
+        <section class="post-tags">
+            <div>
+                <span>Tag(s):</span>
+                <span class="tag">
+                    
+                    
+                        <a href="/tags/%E4%BF%A1%E6%81%AF%E5%AE%89%E5%85%A8-%E9%80%86%E5%90%91-PE-%E5%AF%BC%E5%85%A5%E8%A1%A8-%E5%AF%BC%E5%87%BA%E8%A1%A8-IAT-INT-IMAGE-IMPORT-DESCRIPTOR-GetProcAddress-%E5%AF%BC%E5%85%A5%E8%A1%A8%E6%B3%A8%E5%85%A5/"># 信息安全, 逆向, PE, 导入表, 导出表, IAT, INT, IMAGE_IMPORT_DESCRIPTOR, GetProcAddress, 导入表注入</a>
+                    
+                        
+                </span>
+            </div>
+            <div>
+                <a href="javascript:window.history.back();">back</a>
+                <span>· </span>
+                <a href="/">home</a>
+            </div>
+        </section>
+        <section class="post-nav">
+            
+                <a class="prev" rel="prev" href="/2026/11/06/LoadPE%E4%B8%8E%E6%89%8B%E5%86%99%E6%9C%80%E5%B0%8FPE/">LoadPE 与手写最小 PE</a>
+            
+            
+            <a class="next" rel="next" href="/2026/11/06/%E5%86%85%E5%AD%98Dump%E8%84%B1%E5%A3%B3%E4%B8%8E%E8%8A%82%E8%A1%A8%E6%B3%A8%E5%85%A5/">内存 Dump、脱壳与节表注入</a>
+            
+        </section>
+
+
+    </article>
+</div>
+
+            </div>
+            <footer id="footer" class="footer">
+    <div class="copyright">
+        <span>© Ye HuaiCong | Powered by <a href="https://hexo.io" target="_blank">Hexo</a> & <a href="https://github.com/Siricee/hexo-theme-Chic" target="_blank">Chic</a></span>
+    </div>
+</footer>
+
+    </div>
+</body>
+
+</html>
